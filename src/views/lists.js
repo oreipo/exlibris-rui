@@ -4,6 +4,7 @@ import { orders } from './orders.js';
 import { queueEnrich, needsEnrich, queueLength } from '../enrich.js';
 import { hasAI } from '../ai.js';
 import { hasDemo, loadDemo, clearDemo } from '../demo.js';
+import { SPLASHES } from './splash.js';
 
 export function renderLists(el) {
   const lib = library();
@@ -92,6 +93,9 @@ export function renderSettings(el) {
       <div class="field"><label for="nm">Nome</label><input id="nm" value="${esc(s.name)}"></div>
       <div class="field"><label for="ded">Dedicatória</label><textarea id="ded">${esc(s.dedication)}</textarea></div>
       <div class="field"><label for="fr">De</label><input id="fr" value="${esc(s.from)}"></div>
+      <div class="field"><span class="lbl">Capa da abertura</span>
+        <div class="wrap-chips">${SPLASHES.map((x) => `<a class="pill ${(s.splash || 'tinta') === x.id ? 'on' : ''}" href="#/abertura/${x.id}" data-sp="${x.id}">${esc(x.name)}</a>`).join('')}</div>
+        <p class="xs muted">Toca para ver. A escolhida é a que está marcada.</p></div>
       <div class="row"><a class="btn light" href="#/abertura">Ver abertura</a><button class="btn" data-savep>Guardar</button></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:12px">
@@ -115,33 +119,10 @@ export function renderSettings(el) {
   el.querySelector('[data-demo-clear]')?.addEventListener('click', async () => {
     if (await confirmSheet('Apagar os exemplos?', 'Saem todos os livros, divisões e encomendas de exemplo. Os livros verdadeiros ficam.', 'Apagar', true)) { await clearDemo(); toast('Exemplos apagados'); renderSettings(el); }
   });
+  el.querySelectorAll('[data-sp]').forEach((a) => a.addEventListener('click', () => saveSettings({ splash: a.dataset.sp })));
   el.querySelector('[data-savep]').onclick = async () => {
     await saveSettings({ name: el.querySelector('#nm').value.trim() || 'Rui', dedication: el.querySelector('#ded').value.trim(), from: el.querySelector('#fr').value.trim() });
     toast('Guardado');
   };
 }
 renderSettings.live = false;
-
-export function renderSplash(el) {
-  const s = getSettings();
-  const bars = [[10, 150, 22], [34, 120, 16], [52, 170, 28], [82, 135, 18], [102, 185, 24], [128, 110, 14], [144, 160, 30], [176, 130, 20], [198, 175, 18], [218, 115, 26], [246, 155, 16], [264, 125, 24], [290, 180, 20], [312, 140, 28], [342, 165, 18], [362, 125, 22]];
-  el.className = '';
-  el.innerHTML = `
-    <div class="splash">
-      <svg class="books-bg" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#1F2847">${bars.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${300 - y}"/>`).join('')}</g></svg>
-      <div class="rise">
-        <svg width="56" height="40" viewBox="0 0 56 40" fill="none" stroke="#F2C46B" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M28 8C21 3 11 3 4 6v28c7-3 17-3 24 2 7-5 17-5 24-2V6c-7-3-17-3-24 2z"/><path d="M28 8v28"/></svg>
-        <p class="ex">Ex libris</p>
-        <h1>${esc(s.name)}</h1>
-        <p class="sub">Biblioteca de casa</p>
-      </div>
-      <p class="ded">${esc(s.dedication)}</p>
-      <p class="from">Feliz Natal ${new Date().getFullYear() >= 2027 ? '2026' : new Date().getFullYear()} · ${esc(s.from)}</p>
-      <button class="btn gold" data-enter>Entrar na biblioteca ${icon('move', 18)}</button>
-    </div>`;
-  el.querySelector('[data-enter]').onclick = async () => {
-    await saveSettings({ seenSplash: true });
-    location.hash = '#/biblioteca';
-  };
-}
-renderSplash.live = false;

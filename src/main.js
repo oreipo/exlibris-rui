@@ -11,7 +11,8 @@ import { loadDemo, hasDemo } from './demo.js';
 import { queueEnrich } from './enrich.js';
 import { isPortuguese } from './lang.js';
 import { library } from './db.js';
-import { renderLists, renderSettings, renderSplash } from './views/lists.js';
+import { renderLists, renderSettings } from './views/lists.js';
+import { renderSplash } from './views/splash.js';
 
 const app = document.getElementById('app');
 
@@ -27,7 +28,7 @@ const routes = [
   [/^\/listas$/, renderLists, 'listas'],
   [/^\/encomendas$/, renderOrders, 'listas'],
   [/^\/definicoes$/, renderSettings, null],
-  [/^\/abertura$/, renderSplash, null],
+  [/^\/abertura(?:\/(\w+))?$/, renderSplash, null],
   [/^\/exemplo$/, (el) => { el.className = 'screen'; el.innerHTML = '<p class="muted">A carregar exemplos…</p>'; (hasDemo() ? Promise.resolve() : loadDemo()).then(() => location.replace('#/biblioteca')); }, null],
 ];
 
