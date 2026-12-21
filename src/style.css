@@ -213,3 +213,13 @@ p { margin: 0; }
 .quote figcaption { margin-top: 8px; padding-left: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: #C9CEDC; }
 .quote figcaption a { color: var(--gold); text-decoration: none; font-weight: 600; }
 .quote .link { color: var(--gold); padding: 4px 0; min-height: 32px; }
+
+/* ---------- no computador: a app aparece como um telemóvel ao centro ---------- */
+@media (min-width: 700px) {
+  html { background: #E7E1D3; }
+  body { background: #E7E1D3; }
+  #app { max-width: 430px; background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgba(27,36,64,.18); }
+  .tabbar { max-width: 430px; }
+  .sheet { max-width: 430px; }
+  #app > .dark-screen { min-height: 100dvh; }
+}
