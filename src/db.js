@@ -93,7 +93,7 @@ export async function saveHouse(h) {
 
 // ---------- Cópia de segurança ----------
 export function exportBackup() {
-  const { apiKey, ...safeSettings } = settings;
+  const { apiKey, ordersUrl, ...safeSettings } = settings;
   return {
     app: 'exlibris-rui',
     version: 1,
@@ -113,7 +113,7 @@ export async function importBackup(data, { replace = false } = {}) {
     cache = new Map();
   }
   if (data.house) await saveHouse(data.house);
-  if (data.settings) await saveSettings({ ...data.settings, apiKey: settings.apiKey });
+  if (data.settings) await saveSettings({ ...data.settings, apiKey: settings.apiKey, ordersUrl: settings.ordersUrl });
   await saveMany(data.books);
   return data.books.length;
 }

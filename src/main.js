@@ -13,6 +13,7 @@ import { isPortuguese } from './lang.js';
 import { library } from './db.js';
 import { renderLists, renderSettings } from './views/lists.js';
 import { renderSplash } from './views/splash.js';
+import { autoOn, syncOrders, connect } from './autoorders.js';
 
 const app = document.getElementById('app');
 
@@ -29,6 +30,7 @@ const routes = [
   [/^\/encomendas$/, renderOrders, 'listas'],
   [/^\/definicoes$/, renderSettings, null],
   [/^\/abertura(?:\/(\w+))?$/, renderSplash, null],
+  [/^\/ligar\?u=(.+)$/, (el, u) => { el.className = 'screen'; el.innerHTML = '<p class="muted">A ligar as encomendas automáticas…</p>'; connect(u).then(() => location.replace('#/encomendas')); }, null],
   [/^\/exemplo$/, (el) => { el.className = 'screen'; el.innerHTML = '<p class="muted">A carregar exemplos…</p>'; (hasDemo() ? Promise.resolve() : loadDemo()).then(() => location.replace('#/biblioteca')); }, null],
 ];
 
@@ -86,8 +88,14 @@ async function start() {
     if (!hasDemo()) await loadDemo();
     location.replace('#/biblioteca');
   }
-  if (!getSettings().seenSplash && !location.hash.includes('abertura')) location.hash = '#/abertura';
+  if (!getSettings().seenSplash && !location.hash.includes('abertura') && !location.hash.startsWith('#/ligar')) location.hash = '#/abertura';
   route();
+  // Encomendas automáticas: ao abrir, de 30 em 30 minutos, e ao voltar à app
+  if (autoOn()) syncOrders({ quiet: false });
+  setInterval(() => syncOrders({ quiet: false }), 30 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - (getSettings().ordersSyncedAt || 0) > 10 * 60 * 1000) syncOrders({ quiet: false });
+  });
   // Resumos que ficaram noutra língua: procurar versão em português
   queueEnrich(library().filter((b) => b.summary && b.summarySource !== 'ia' && !isPortuguese(b.summary)).map((b) => b.id));
   if ('serviceWorker' in navigator && import.meta.env.PROD) {

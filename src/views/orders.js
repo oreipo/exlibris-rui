@@ -1,10 +1,11 @@
 // Encomendas: do clique na loja até o livro chegar à estante.
-import { allBooks, saveBook, getBook } from '../db.js';
+import { allBooks, saveBook, getBook, getSettings } from '../db.js';
 import { esc, icon, cover, authorLine, sheet, toast, fmtDate } from '../ui.js';
 import { byTitleAuthor, sameBook, spineColor } from '../books.js';
 import { hasAI, extractOrder, fileToJpegB64 } from '../ai.js';
 import { queueEnrich } from '../enrich.js';
 import { pickLocation } from './book.js';
+import { autoOn, syncOrders, notifyArrived, connect, disconnect } from '../autoorders.js';
 
 export const STORES = [
   { id: 'wook', name: 'Wook', url: (q) => `https://www.wook.pt/pesquisa?keyword=${q}` },
@@ -14,9 +15,9 @@ export const STORES = [
   { id: 'amazon', name: 'Amazon', url: (q) => `https://www.amazon.es/s?k=${q}&i=stripbooks` },
 ];
 
-const STATUS = { encomendado: 'Encomendado', caminho: 'A caminho', chegou: 'Chegou' };
+const STATUS = { encomendado: 'Encomendado', caminho: 'A caminho', entregue: 'Entregue', chegou: 'Chegou', cancelado: 'Cancelada' };
 
-export function orders() { return allBooks().filter((b) => b.order && b.order.status !== 'chegou'); }
+export function orders() { return allBooks().filter((b) => b.order && b.order.status !== 'chegou' && b.order.status !== 'cancelado'); }
 
 // ---------- números de envio ----------
 const PATTERNS = [
@@ -122,6 +123,7 @@ export async function arrived(b) {
   b.loc = loc.room ? loc : null;
   await saveBook(b);
   queueEnrich([b.id]);
+  notifyArrived(b);
   toast('Na biblioteca. Boas leituras!');
 }
 
@@ -209,6 +211,7 @@ export function renderOrders(el) {
       <button class="icon-btn plain" aria-label="Voltar" onclick="history.back()">${icon('back')}</button>
       <h1 class="title-l" style="flex:1">Encomendas</h1>
     </div>
+    ${autoCard()}
     <button class="btn gold block" data-email>${icon('spark', 18)} Ler email da encomenda</button>
     <button class="btn light block" data-manual>${icon('plus', 18)} Acrescentar à mão</button>
     ${list.length ? `<div class="card flush">${list.map((b) => {
@@ -221,9 +224,10 @@ export function renderOrders(el) {
             <p class="small muted">${esc([o.store, o.date && `desde ${fmtDate(o.date)}`].filter(Boolean).join(' · '))}</p>
             ${o.eta ? `<p class="xs" style="color:#8A5A0B;font-weight:600">Chega por volta de ${fmtDate(new Date(o.eta).getTime())}</p>` : ''}
           </div>
-          <span class="badge ${o.status === 'caminho' ? 'green' : ''}">${STATUS[o.status] || 'Encomendado'}</span>
+          <span class="badge ${o.status === 'caminho' || o.status === 'entregue' ? 'green' : ''}">${STATUS[o.status] || 'Encomendado'}</span>
         </div>
-        ${o.tracking ? `<p class="xs muted">${esc(o.carrier || 'Envio')} · ${esc(o.tracking)}</p>` : ''}
+        ${o.status === 'entregue' ? '<p class="xs" style="color:var(--green);font-weight:600">Já foi entregue. Toca em «Chegou» para o arrumar na estante.</p>' : ''}
+        ${o.tracking ? `<p class="xs muted">${esc(o.carrier || 'Envio')} · ${esc(o.tracking)}${o.auto ? ' · seguido automaticamente' : ''}</p>` : (o.auto ? '<p class="xs muted">Seguido automaticamente pelos emails da loja</p>' : '')}
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${o.tracking ? `<a class="pill" href="${trackUrl(o)}" target="_blank" rel="noopener">Seguir envio</a>` : ''}
           <button class="pill" data-edit="${b.id}">${o.tracking ? 'Editar' : 'Pôr nº de envio'}</button>
@@ -234,9 +238,53 @@ export function renderOrders(el) {
     ${done.length ? `<div class="section-h"><h2>Chegaram</h2></div><div class="card flush book-list">${done.map((b) => `<a class="book-row" href="#/livro/${b.id}">${cover(b, 30, 44)}<div class="grow"><span class="t" style="font-size:14px">${esc(b.title)}</span><span class="m">${esc(b.order.store || '')} · ${fmtDate(b.order.arrivedAt)}</span></div></a>`).join('')}</div>` : ''}
   `;
   el.querySelector('[data-email]').onclick = () => emailSheet();
+  el.querySelector('[data-sync]')?.addEventListener('click', async (e) => {
+    e.target.disabled = true; e.target.textContent = 'A verificar…';
+    const r = await syncOrders({ now: true });
+    if (r && !r.news.length) toast('Tudo em dia');
+    renderOrders(el);
+  });
+  el.querySelector('[data-connect]')?.addEventListener('click', () => connectSheet(() => renderOrders(el)));
+  el.querySelector('[data-off]')?.addEventListener('click', async () => { await disconnect(); toast('Encomendas automáticas desligadas'); renderOrders(el); });
   el.querySelector('[data-manual]').onclick = () => manualOrderSheet();
   el.querySelectorAll('[data-edit]').forEach((x) => x.onclick = () => editOrderSheet(getBook(x.dataset.edit)));
   el.querySelectorAll('[data-arrived]').forEach((x) => x.onclick = () => arrived(getBook(x.dataset.arrived)));
+}
+
+function ago(t) {
+  if (!t) return 'ainda não';
+  const m = Math.round((Date.now() - (typeof t === 'number' ? t : Date.parse(t))) / 60000);
+  if (m < 1) return 'agora mesmo';
+  if (m < 60) return `há ${m} min`;
+  if (m < 60 * 24) return `há ${Math.round(m / 60)} h`;
+  return `a ${fmtDate(typeof t === 'number' ? t : Date.parse(t))}`;
+}
+
+function autoCard() {
+  const s = getSettings();
+  if (autoOn()) {
+    return `<div class="card auto-card on">
+      <div class="loc-ico" style="background:var(--green-bg);color:var(--green)">${icon('spark', 20)}</div>
+      <div style="flex:1;min-width:0"><p style="font-weight:600">Automático ligado</p><p class="xs muted">Os emails das livrarias são lidos sozinhos. Última verificação ${ago(s.ordersCheckedAt || s.ordersSyncedAt)}. <button class="link" data-off style="font-size:inherit;padding:0;min-height:0;background:none">Desligar</button></p></div>
+      <button class="pill" data-sync>Verificar agora</button>
+    </div>`;
+  }
+  return `<div class="card auto-card">
+    <div class="loc-ico">${icon('spark', 20)}</div>
+    <div style="flex:1;min-width:0"><p style="font-weight:600">Encomendas automáticas</p><p class="xs muted">Liga a app ao email e as encomendas aparecem e atualizam-se sozinhas.</p></div>
+    <button class="pill" data-connect>Ligar</button>
+  </div>`;
+}
+
+function connectSheet(after) {
+  sheet(`
+    <h2 class="title-l">Ligar encomendas automáticas</h2>
+    <p class="hint">O Vasco prepara isto uma vez no computador e manda-te um email com um link «Ligar as encomendas automáticas». Abre esse link aqui no iPhone e fica feito.</p>
+    <p class="hint">Se tiveres o endereço à mão, também o podes colar aqui:</p>
+    <div class="field"><label for="ourl">Endereço do servidor</label><input id="ourl" placeholder="https://script.google.com/macros/s/…/exec?t=…" autocomplete="off"></div>
+    <button class="btn block" data-go>Ligar</button>`, (el, close) => {
+    el.querySelector('[data-go]').onclick = async () => { if (await connect(el.querySelector('#ourl').value.trim())) { close(); after?.(); } };
+  });
 }
 
 function manualOrderSheet() {

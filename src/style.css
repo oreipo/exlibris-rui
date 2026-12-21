@@ -383,3 +383,8 @@ p { margin: 0; }
 .ph-th button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(12,17,36,.7); color: #fff; font-size: 16px; line-height: 1; }
 .sp-foto .ph-prints { position: absolute; z-index: 2; top: calc(48px + var(--safe-top)); left: 0; right: 0; display: flex; justify-content: center; gap: 10px; animation: rise 1.1s .4s var(--ease) both; }
 .sp-foto .ph-prints span { width: 62px; height: 62px; background-size: cover; background-position: center; border: 3px solid #F3EEE4; box-shadow: 0 6px 16px rgba(0,0,0,.45); transform: rotate(var(--r)); }
+.auto-card { display: flex; align-items: center; gap: 12px; }
+.auto-card .pill { flex: none; }
+.auto-card { flex-wrap: wrap; }
+.auto-card > div:nth-child(2) { flex: 1 1 200px !important; }
+.auto-card .pill { margin-left: auto; }
