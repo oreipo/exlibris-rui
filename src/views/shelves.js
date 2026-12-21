@@ -26,39 +26,54 @@ export function renderShelves(el, focusId) {
 
   const shelfBooks = (n) => inCase.filter((b) => +b.loc.shelf === n).sort((a, b) => (a.loc.pos || 999) - (b.loc.pos || 999) || a.title.localeCompare(b.title, 'pt'));
 
+  // Prateleira aberta por omissão: a primeira com livros
+  if (bc && (!state.shelf || state.shelf > bc.shelves)) {
+    state.shelf = Array.from({ length: bc.shelves }, (_, i) => i + 1).find((n) => shelfBooks(n).length) || 1;
+  }
+  const step = (n, label, value) => `<div class="step"><span class="step-n">${n}</span><span class="step-l">${label}</span>${value ? `<b>${esc(value)}</b>` : ''}</div>`;
+
   el.className = 'screen';
   el.innerHTML = `
     <div class="topbar">
-      <h1 class="title-xl">Estantes</h1>
+      <div><h1 class="title-xl">Estantes</h1><p class="hint" style="margin-top:6px">Onde está cada livro lá em casa.</p></div>
       <button class="icon-btn" aria-label="Organizar divisões e estantes" data-manage>${icon('gear', 20)}</button>
     </div>
     ${focus ? `<div class="notice">${icon('pin', 18)}<span><b>${esc(focus.title)}</b> está a brilhar na prateleira ${esc(focus.loc?.shelf || '?')}${focus.loc?.pos ? `, ${focus.loc.pos}.º a contar da esquerda` : ''}.</span></div>` : ''}
-    <div class="chips" role="group" aria-label="Divisões">
-      ${house.rooms.map((r) => `<button class="pill ${r.id === room?.id ? 'on' : ''}" data-room="${r.id}">${esc(r.name)} <span style="opacity:.7;font-weight:500">${roomCount(r)}</span></button>`).join('')}
+
+    <div class="path card">
+      <div>
+        ${step(1, 'Divisão')}
+        <div class="chips" role="group" aria-label="Divisões" style="margin-top:8px">
+          ${house.rooms.map((r) => `<button class="pill ${r.id === room?.id ? 'on' : ''}" data-room="${r.id}">${esc(r.name)} <span style="opacity:.65;font-weight:500">${roomCount(r)}</span></button>`).join('')}
+        </div>
+      </div>
+      ${room ? `<div>
+        ${step(2, 'Estante')}
+        <div class="chips" role="group" aria-label="Estantes" style="margin-top:8px">
+          ${room.cases.map((c, i) => `<button class="pill ${i === state.caseIdx ? 'on' : ''}" data-case="${i}">${esc(c.name)}${c.note ? ` <span style="opacity:.65;font-weight:500">· ${esc(c.note)}</span>` : ''}</button>`).join('')}
+        </div>
+      </div>` : ''}
+      ${bc ? `<div>${step(3, 'Prateleira', '')}<p class="xs muted" style="margin:4px 0 0 34px">Contadas de cima para baixo. Toca numa prateleira ou num livro.</p></div>` : ''}
     </div>
+
     ${bc ? `
-    <div class="topbar">
-      <button class="icon-btn plain" aria-label="Estante anterior" data-prev ${state.caseIdx === 0 ? 'disabled style="opacity:.3"' : ''}>${icon('back', 20)}</button>
-      <p style="font-weight:600;text-align:center">${esc(bc.name)} <span class="muted" style="font-weight:400">de ${room.cases.length}${bc.note ? ' · ' + esc(bc.note) : ''}</span></p>
-      <button class="icon-btn plain" aria-label="Estante seguinte" data-next ${state.caseIdx >= room.cases.length - 1 ? 'disabled style="opacity:.3"' : ''}>${icon('next', 20)}</button>
-    </div>
-    <div class="bookcase">
+    <div class="bookcase" aria-label="${esc(room.name)}, ${esc(bc.name)}">
       ${Array.from({ length: bc.shelves }, (_, i) => i + 1).map((n) => {
         const list = shelfBooks(n);
-        const shown = list.slice(0, 26);
-        return `<button class="shelf ${state.shelf === n ? 'sel' : ''}" data-shelf="${n}" aria-label="Prateleira ${n}, ${list.length} livros">
-          <span class="lab">P${n}</span>
-          ${shown.map((b) => {
+        return `<div class="shelf ${state.shelf === n ? 'sel' : ''}" data-shelf="${n}">
+          <button class="lab" data-pick="${n}" aria-label="Prateleira ${n}, ${list.length} livros">${n}</button>
+          <div class="spines">
+          ${list.length ? list.map((b) => {
             const h = hash(b.title);
-            return `<span class="bk ${focus?.id === b.id ? 'glow' : ''}" style="width:${7 + (h % 7)}px;height:${44 + (h % 22)}px;background:${b.color || spineColor(b.title)}"></span>`;
-          }).join('')}
-          ${list.length > shown.length ? `<span class="more">+${list.length - shown.length}</span>` : ''}
-        </button>`;
+            return `<a href="#/livro/${b.id}" class="spine ${focus?.id === b.id ? 'glow' : ''}" style="height:${78 + (h % 16)}%;width:${24 + (h % 9)}px;background:${b.color || spineColor(b.title)}" title="${esc(b.title)}" aria-label="${esc(b.title)}"><span>${esc(b.title)}</span></a>`;
+          }).join('') : '<span class="empty-shelf">vazia</span>'}
+          </div>
+        </div>`;
       }).join('')}
     </div>
     <div id="shelf-list"></div>
     ` : `<div class="card empty"><p class="hint">Ainda não há estantes nesta divisão.</p><button class="btn" data-manage>Criar estante</button></div>`}
-    ${noPlace ? `<a class="card" href="#/livros/semsitio" style="display:flex;align-items:center;gap:12px;text-decoration:none" data-noplace>
+    ${noPlace ? `<a class="card" href="#/livros/semsitio" style="display:flex;align-items:center;gap:12px;text-decoration:none">
       <div class="loc-ico" style="background:var(--cream);color:var(--gold-text)">${icon('pin')}</div>
       <div style="flex:1"><p style="font-weight:600">${noPlace} ${noPlace === 1 ? 'livro sem sítio' : 'livros sem sítio'}</p><p class="xs muted">Toca para lhes dar um lugar</p></div>${icon('next', 18)}</a>` : ''}
   `;
@@ -66,28 +81,28 @@ export function renderShelves(el, focusId) {
   const listEl = el.querySelector('#shelf-list');
   const drawList = () => {
     if (!listEl) return;
-    if (!state.shelf) { listEl.innerHTML = '<p class="hint" style="text-align:center">Toca numa prateleira para ver os livros.</p>'; return; }
     const list = shelfBooks(state.shelf);
-    listEl.innerHTML = `<div class="section-h" style="margin-bottom:10px"><h2>Prateleira ${state.shelf} · ${list.length} ${list.length === 1 ? 'livro' : 'livros'}</h2></div>
+    listEl.innerHTML = `<p class="eyebrow" style="margin-bottom:4px">${esc(room.name)} › ${esc(bc.name)}</p>
+      <div class="section-h" style="margin-bottom:12px"><h2>Prateleira ${state.shelf} · ${list.length} ${list.length === 1 ? 'livro' : 'livros'}</h2></div>
       ${list.length ? `<div class="card flush book-list">${list.map((b) => `
         <a class="book-row" href="#/livro/${b.id}" style="${focus?.id === b.id ? 'background:#FBF1DC' : ''}">
           ${cover(b, 30, 44)}
-          <div class="grow"><span class="t" style="font-size:14px">${esc(b.title)}</span><span class="m">${esc(authorLine(b))}${b.loc.pos ? ` · ${b.loc.pos}.º` : ''}</span></div>
+          <div class="grow"><span class="t" style="font-size:14px">${esc(b.title)}</span><span class="m">${esc(authorLine(b))}${b.loc.pos ? ` · ${b.loc.pos}.º a contar da esquerda` : ''}</span></div>
           ${b.loan?.to ? `<span class="badge">Com ${esc(b.loan.to)}</span>` : ''}
-        </a>`).join('')}</div>` : '<div class="card"><p class="hint">Prateleira vazia. Usa a câmara para fotografar esta prateleira e os livros ficam logo aqui.</p></div>'}`;
+        </a>`).join('')}</div>` : '<div class="card"><p class="hint">Prateleira vazia. Na câmara, escolhe esta prateleira e fotografa os livros: ficam logo aqui.</p></div>'}`;
   };
   drawList();
-  if (focus && state.shelf) setTimeout(() => el.querySelector('.bk.glow')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 100);
+  if (focus && state.shelf) setTimeout(() => el.querySelector('.spine.glow')?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }), 120);
 
   el.querySelectorAll('[data-room]').forEach((x) => x.onclick = () => { state = { room: x.dataset.room, caseIdx: 0, shelf: null }; location.hash = '#/estantes'; renderShelves(el); });
-  el.querySelector('[data-prev]')?.addEventListener('click', () => { state.caseIdx--; state.shelf = null; renderShelves(el); });
-  el.querySelector('[data-next]')?.addEventListener('click', () => { state.caseIdx++; state.shelf = null; renderShelves(el); });
-  el.querySelectorAll('[data-shelf]').forEach((x) => x.onclick = () => {
+  el.querySelectorAll('[data-case]').forEach((x) => x.onclick = () => { state.caseIdx = +x.dataset.case; state.shelf = null; if (focusId) location.hash = '#/estantes'; renderShelves(el); });
+  el.querySelectorAll('.shelf').forEach((x) => x.addEventListener('click', (e) => {
+    if (e.target.closest('a.spine')) return;
     state.shelf = +x.dataset.shelf;
     el.querySelectorAll('.shelf').forEach((s) => s.classList.toggle('sel', s === x));
     drawList();
     listEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+  }));
   el.querySelectorAll('[data-manage]').forEach((x) => x.onclick = () => manageSheet(() => renderShelves(el)));
 }
 
