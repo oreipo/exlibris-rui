@@ -3,6 +3,7 @@ import { esc, icon, toast, download, locText, statusLabel, confirmSheet, authorL
 import { orders } from './orders.js';
 import { queueEnrich, needsEnrich, queueLength } from '../enrich.js';
 import { hasAI } from '../ai.js';
+import { hasDemo, loadDemo, clearDemo } from '../demo.js';
 
 export function renderLists(el) {
   const lib = library();
@@ -93,6 +94,11 @@ export function renderSettings(el) {
       <div class="field"><label for="fr">De</label><input id="fr" value="${esc(s.from)}"></div>
       <div class="row"><a class="btn light" href="#/abertura">Ver abertura</a><button class="btn" data-savep>Guardar</button></div>
     </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="font-size:21px">Dados de exemplo</h2>
+      <p class="hint">${hasDemo() ? 'A app tem livros de exemplo para se ver como fica. Apaga-os antes de oferecer: os livros verdadeiros não são tocados.' : 'Enche a app com uns 30 livros a fingir, para ver como fica.'}</p>
+      ${hasDemo() ? `<button class="btn danger block" data-demo-clear>${icon('trash', 18)} Apagar dados de exemplo</button>` : `<button class="btn light block" data-demo>${icon('book', 18)} Carregar dados de exemplo</button>`}
+    </div>
     <p class="xs muted" style="text-align:center">${library().length} livros · ${s.lastBackup ? `última cópia a ${new Date(s.lastBackup).toLocaleDateString('pt-PT')}` : 'ainda sem cópia de segurança'}</p>
   `;
   el.querySelector('[data-savekey]').onclick = async () => {
@@ -104,6 +110,10 @@ export function renderSettings(el) {
     queueEnrich(library().filter(needsEnrich).map((b) => b.id));
     toast('A tratar dos resumos em segundo plano');
     renderSettings(el);
+  });
+  el.querySelector('[data-demo]')?.addEventListener('click', async () => { const k = await loadDemo(); toast(`${k} livros de exemplo carregados`); location.hash = '#/biblioteca'; });
+  el.querySelector('[data-demo-clear]')?.addEventListener('click', async () => {
+    if (await confirmSheet('Apagar os exemplos?', 'Saem todos os livros, divisões e encomendas de exemplo. Os livros verdadeiros ficam.', 'Apagar', true)) { await clearDemo(); toast('Exemplos apagados'); renderSettings(el); }
   });
   el.querySelector('[data-savep]').onclick = async () => {
     await saveSettings({ name: el.querySelector('#nm').value.trim() || 'Rui', dedication: el.querySelector('#ded').value.trim(), from: el.querySelector('#fr').value.trim() });

@@ -7,6 +7,7 @@ import { renderShelves } from './views/shelves.js';
 import { renderAdd, renderReview, leaveAdd } from './views/add.js';
 import { renderDiscover } from './views/discover.js';
 import { renderOrders } from './views/orders.js';
+import { loadDemo, hasDemo } from './demo.js';
 import { renderLists, renderSettings, renderSplash } from './views/lists.js';
 
 const app = document.getElementById('app');
@@ -24,6 +25,7 @@ const routes = [
   [/^\/encomendas$/, renderOrders, 'listas'],
   [/^\/definicoes$/, renderSettings, null],
   [/^\/abertura$/, renderSplash, null],
+  [/^\/exemplo$/, (el) => { el.className = 'screen'; el.innerHTML = '<p class="muted">A carregar exemplos…</p>'; (hasDemo() ? Promise.resolve() : loadDemo()).then(() => location.replace('#/biblioteca')); }, null],
 ];
 
 let current = null;
@@ -76,6 +78,10 @@ async function start() {
     pending = true;
     requestAnimationFrame(() => { pending = false; refresh(); });
   });
+  if (location.hash.startsWith('#/exemplo')) {
+    if (!hasDemo()) await loadDemo();
+    location.replace('#/biblioteca');
+  }
   if (!getSettings().seenSplash && !location.hash.includes('abertura')) location.hash = '#/abertura';
   route();
   if ('serviceWorker' in navigator && import.meta.env.PROD) {

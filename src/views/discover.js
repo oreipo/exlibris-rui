@@ -58,8 +58,10 @@ async function loadFree() {
   }
   if (!list.length && !theme) list = (await searchGoogle(topAuthors(1)[0]?.[0] || 'literatura portuguesa', { max: 10 })).map((b) => ({ ...b, why: 'Do autor que mais tens' }));
   list = list.filter((b, i) => !owned(b) && list.findIndex((x) => sameBook(x, b)) === i);
+  // Sem resultados (ex.: pesquisas bloqueadas): mostrar a lista de desejos com o porquê
+  if (!list.length) list = wishlist().filter((b) => !b.order && b.wishWhy).map((b) => ({ ...b, why: b.wishWhy }));
   const v = { pick: null, list };
-  memo.set(key, v);
+  if (list.length) memo.set(key, v);
   return v;
 }
 

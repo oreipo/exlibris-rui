@@ -16,7 +16,7 @@ export function allThemes() {
 }
 
 export function needsEnrich(b) {
-  if (b.wish) return false;
+  if (b.wish || b.demo) return false;
   if (!b.summary) return true;
   return hasAI() && (b.summarySource !== 'ia' || b.quote === undefined);
 }
