@@ -12,7 +12,6 @@ export const SPLASHES = [
   { id: 'moderno', name: 'Tipográfico' },
 ];
 
-const year = () => '2026';
 
 function bookIcon(color = '#EDBE63', size = 56) {
   return `<svg width="${size}" height="${Math.round(size * 0.72)}" viewBox="0 0 56 40" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M28 8C21 3 11 3 4 6v28c7-3 17-3 24 2 7-5 17-5 24-2V6c-7-3-17-3-24 2z"/><path d="M28 8v28"/></svg>`;
@@ -24,7 +23,7 @@ function tinta(s) {
     <svg class="books-bg" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#1F2847">${bars.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${300 - y}"/>`).join('')}</g></svg>
     <div class="rise">${bookIcon()}<p class="ex">Ex libris</p><h1>${esc(s.name)}</h1><p class="sub">Biblioteca de casa</p></div>
     <p class="ded">${esc(s.dedication)}</p>
-    <p class="from">Feliz Natal ${year()} · ${esc(s.from)}</p>
+    <p class="from">Bom Natal! · ${esc(s.from)}</p>
     <button class="btn gold" data-enter>Entrar na biblioteca ${icon('move', 18)}</button>
   </div>`;
 }
@@ -44,7 +43,7 @@ function exlibris(s) {
       <h1>${esc(s.name)}</h1>
       <div class="rule"><span></span>${bookIcon('#C98A1B', 30)}<span></span></div>
       <p class="ded">${esc(s.dedication)}</p>
-      <p class="from">Natal de ${year()} · ${esc(s.from)}</p>
+      <p class="from">Bom Natal! · ${esc(s.from)}</p>
     </div>
     <button class="btn" data-enter>Abrir a biblioteca ${icon('move', 18)}</button>
   </div>`;
@@ -75,7 +74,7 @@ function estante(s) {
       <p class="ex">Ex libris</p>
       <h1>${esc(s.name)}</h1>
       <p class="ded">${esc(s.dedication)}</p>
-      <p class="from">Feliz Natal ${year()} · ${esc(s.from)}</p>
+      <p class="from">Bom Natal! · ${esc(s.from)}</p>
       <button class="btn gold block" data-enter>Entrar ${icon('move', 18)}</button>
     </div>
   </div>`;
@@ -92,7 +91,7 @@ function livro(s) {
       </div>
       <div class="page right">
         <p class="ded">${esc(s.dedication)}</p>
-        <p class="from">${esc(s.from)}<br><span>Natal de ${year()}</span></p>
+        <p class="from">${esc(s.from)}<br><span>Bom Natal!</span></p>
       </div>
       <div class="ribbon"></div>
     </div>
@@ -107,7 +106,7 @@ function moderno(s) {
     <div class="bottom">
       <div class="line"></div>
       <p class="ded">${esc(s.dedication)}</p>
-      <p class="from">${esc(s.from)} — Natal ${year()}</p>
+      <p class="from">${esc(s.from)} — Bom Natal!</p>
       <button class="btn gold" data-enter>Entrar ${icon('move', 18)}</button>
     </div>
   </div>`;
@@ -123,7 +122,7 @@ function foto(s) {
       <p class="ex">Ex libris</p>
       <h1>${esc(s.name)}</h1>
       <p class="ded">${esc(s.dedication)}</p>
-      <p class="from">Feliz Natal ${year()} · ${esc(s.from)}</p>
+      <p class="from">Bom Natal! · ${esc(s.from)}</p>
       <button class="btn gold" data-enter>Entrar na biblioteca ${icon('move', 18)}</button>
     </div>
   </div>`;
