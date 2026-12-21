@@ -6,6 +6,7 @@ import { esc, icon, cover, authorLine, locText, greeting, norm, statusLabel } fr
 let filter = 'todos';
 let query = '';
 let sort = 'recentes';
+let view = (() => { try { return localStorage.getItem('exl-view') || 'grelha'; } catch { return 'grelha'; } })();
 
 const FILTERS = [
   ['todos', 'Todos'],
@@ -59,6 +60,18 @@ export function bookRows(list, { empty = 'Nada por aqui.' } = {}) {
   return `<div class="card flush book-list">${rows}${more}</div>`;
 }
 
+export function bookTiles(list, { empty = 'Nada por aqui.' } = {}) {
+  if (!list.length) return `<div class="card empty"><p class="muted">${esc(empty)}</p></div>`;
+  const max = 240;
+  return `<div class="grid">${list.slice(0, max).map((b) => `
+    <a class="tile" href="#/livro/${b.id}">
+      <div style="position:relative">${cover(b, 0, 0).replace('style="width:0px;height:0px;', 'style="')}
+        ${b.status === 'aler' ? '<span class="badge flag">A ler</span>' : b.loan?.to ? '<span class="badge flag">Emprestado</span>' : ''}</div>
+      <span class="t">${esc(b.title)}</span>
+      <span class="m">${esc((b.authors || [])[0] || '')}</span>
+    </a>`).join('')}</div>${list.length > max ? `<p class="hint" style="text-align:center;margin-top:14px">E mais ${list.length - max}. Usa a pesquisa para encontrar.</p>` : ''}`;
+}
+
 export function renderLibrary(el) {
   const s = getSettings();
   const books = library();
@@ -70,34 +83,35 @@ export function renderLibrary(el) {
   el.className = 'screen';
   el.innerHTML = `
     <div class="topbar">
-      <div><p class="muted small">${greeting()}, ${esc(s.name)}</p><h1 class="title-xl">A tua biblioteca</h1></div>
+      <div><p class="eyebrow">${greeting()}, ${esc(s.name)}</p><h1 class="title-xl" style="margin-top:4px">A tua biblioteca</h1></div>
       <a href="#/definicoes" class="icon-btn dark" aria-label="Definições">${esc((s.name || 'R')[0])}</a>
     </div>
     <figure class="quote" id="quote"></figure>
     <label class="search">
-      ${icon('search', 20, 'style="color:#5B6170"')}
+      ${icon('search', 20)}
       <span class="sr-only">Pesquisar</span>
       <input id="q" type="search" placeholder="Título, autor, tema ou local…" value="${esc(query)}" autocomplete="off">
     </label>
+    ${reading ? `
+    <a class="reading" href="#/livro/${reading.id}">
+      ${reading.cover ? `<div class="bg" style="background-image:url('${esc(reading.cover)}')"></div>` : `<div class="bg" style="background:${reading.color || '#8C2F2B'}"></div>`}
+      ${cover(reading, 76, 114)}
+      <div style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0">
+        <p class="eyebrow">A ler agora</p>
+        <p class="title">${esc(reading.title)}</p>
+        <p class="sub">${esc(authorLine(reading))}</p>
+        ${reading.pages ? `<div style="margin-top:auto" class="progress"><i style="width:${Math.min(100, Math.round(((reading.page || 0) / reading.pages) * 100))}%"></i></div>
+        <p class="sub num" style="font-size:12px">Página ${reading.page || 0} de ${reading.pages} · ${Math.min(100, Math.round(((reading.page || 0) / reading.pages) * 100))}%</p>` : ''}
+      </div>
+    </a>` : ''}
     ${total ? `
     <div class="stats">
-      <a class="stat dark" href="#/livros/todos"><b>${total.toLocaleString('pt-PT')}</b><span>livros</span></a>
+      <a class="stat" href="#/livros/todos"><b>${total.toLocaleString('pt-PT')}</b><span>livros</span></a>
       <a class="stat" href="#/livros/lido"><b>${total ? Math.round((read / total) * 100) : 0}%</b><span>já lidos</span></a>
       <a class="stat" href="#/livros/emprestados"><b>${loans}</b><span>emprestados</span></a>
     </div>` : ''}
-    ${reading ? `
-    <a class="card reading" href="#/livro/${reading.id}">
-      ${cover(reading, 62, 92)}
-      <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">
-        <p class="eyebrow">A ler agora</p>
-        <p style="font:600 17px var(--serif)">${esc(reading.title)}</p>
-        <p class="small muted">${esc(authorLine(reading))}${reading.loc?.room ? ' · ' + esc(locText(reading.loc, { short: true })) : ''}</p>
-        ${reading.pages ? `<div style="margin-top:auto" class="progress"><i style="width:${Math.min(100, Math.round(((reading.page || 0) / reading.pages) * 100))}%"></i></div>
-        <p class="xs muted">Página ${reading.page || 0} de ${reading.pages}</p>` : ''}
-      </div>
-    </a>` : ''}
     ${orders().length ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none">
-      <div class="loc-ico" style="background:#C98A1B;color:#1B2440">${icon('gift')}</div>
+      <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('gift')}</div>
       <div style="flex:1"><p style="font-weight:600">${orders().length} ${orders().length === 1 ? 'encomenda' : 'encomendas'} a caminho</p><p class="xs muted">${esc(orders().map((b) => b.title).slice(0, 2).join(' · '))}</p></div>${icon('next', 18)}</a>` : ''}
     ${total ? `
     <div class="chips" role="group" aria-label="Filtros">
@@ -105,13 +119,18 @@ export function renderLibrary(el) {
     </div>
     <div class="section-h">
       <h2 id="count"></h2>
-      <label class="small muted" style="display:flex;align-items:center;gap:6px">Ordenar
-        <select id="sort" style="border:0;background:none;font-weight:600;color:var(--ink)">
+      <div style="display:flex;align-items:center;gap:8px">
+      <label class="small muted" style="display:flex;align-items:center;gap:4px"><span class="sr-only">Ordenar</span>
+        <select id="sort" style="border:0;background:none;font-weight:600;color:var(--ink);font-size:13.5px">
           <option value="recentes" ${sort === 'recentes' ? 'selected' : ''}>Recentes</option>
           <option value="titulo" ${sort === 'titulo' ? 'selected' : ''}>Título</option>
           <option value="autor" ${sort === 'autor' ? 'selected' : ''}>Autor</option>
         </select>
       </label>
+      <div class="view-toggle" role="group" aria-label="Vista">
+        <button data-v="grelha" class="${view === 'grelha' ? 'on' : ''}" aria-label="Capas">${icon('photos', 16)}</button>
+        <button data-v="lista" class="${view === 'lista' ? 'on' : ''}" aria-label="Lista">${icon('list', 16)}</button>
+      </div></div>
     </div>
     <div id="results"></div>` : `
     <div class="card empty">
@@ -136,13 +155,20 @@ export function renderLibrary(el) {
     if (!results) return;
     const list = sorted(applyFilter(books, filter).filter((b) => matches(b, query)));
     count.textContent = query ? `${list.length} encontrados` : `${list.length} ${list.length === 1 ? 'livro' : 'livros'}`;
-    results.innerHTML = bookRows(list, { empty: query ? 'Nenhum livro corresponde à pesquisa.' : 'Nada por aqui.' });
+    const empty = query ? 'Nenhum livro corresponde à pesquisa.' : 'Nada por aqui.';
+    results.innerHTML = view === 'grelha' ? bookTiles(list, { empty }) : bookRows(list, { empty });
   };
   draw();
   el.querySelector('#q').addEventListener('input', (e) => { query = e.target.value; draw(); });
   el.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
     filter = b.dataset.f;
     el.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b));
+    draw();
+  }));
+  el.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => {
+    view = b.dataset.v;
+    try { localStorage.setItem('exl-view', view); } catch { /* nada */ }
+    el.querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x === b));
     draw();
   }));
   el.querySelector('#sort')?.addEventListener('change', (e) => { sort = e.target.value; draw(); });

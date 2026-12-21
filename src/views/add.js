@@ -58,8 +58,8 @@ export function renderAdd(el) {
         <div id="mres" style="display:flex;flex-direction:column;gap:8px"></div>
         <button class="btn light" data-stop>Fechar pesquisa</button>
       ` : `
-        <label class="add-option" ${ai ? '' : 'style="opacity:.6"'}>
-          <div class="ico">${icon('camera', 24)}</div>
+        <label class="add-option hero-opt" ${ai ? '' : 'style="opacity:.6"'}>
+          <div class="ico">${icon('camera', 26)}</div>
           <div style="flex:1"><b>Fotografar lombadas</b><span>Uma prateleira por foto, de frente e com boa luz</span></div>
           ${ai ? '<input type="file" accept="image/*" capture="environment" data-photo aria-label="Tirar foto às lombadas">' : ''}
         </label>

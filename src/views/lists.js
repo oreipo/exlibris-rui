@@ -24,9 +24,9 @@ export function renderLists(el) {
     <div class="card flush">
       ${items.map(([id, label, ic, n, sub]) => `
         <a class="book-row" href="${id === 'encomendas' ? '#/encomendas' : `#/livros/${id}`}" style="padding:14px">
-          <div class="loc-ico" style="width:40px;height:40px;border-radius:12px;${ic === 'star' ? 'color:#F2C46B' : ''}">${icon(ic, 20)}</div>
+          <div class="list-ico" style="${ic === 'star' ? 'color:#C98A1B' : ''}">${icon(ic, 20)}</div>
           <div class="grow"><span class="t">${label}</span>${sub ? `<span class="m">${sub}</span>` : ''}</div>
-          <span style="font:600 18px var(--serif)">${n}</span>${icon('next', 18, 'style="color:#9AA0AD"')}
+          <span class="num" style="font:600 17px var(--serif);color:var(--muted)">${n}</span>${icon('next', 18, 'style="color:#B5B9C4"')}
         </a>`).join('')}
     </div>
     <div class="section-h"><h2>Guardar e partilhar</h2></div>

@@ -17,13 +17,16 @@ export function renderBook(el, id) {
 
   el.className = 'screen';
   el.innerHTML = `
-    <div class="hero" style="background:${bg}">
-      <button class="icon-btn" aria-label="Voltar" data-back>${icon('back')}</button>
-      <div style="display:flex;gap:8px">
-        <button class="icon-btn" aria-label="${b.fav ? 'Tirar dos favoritos' : 'Marcar como favorito'}" aria-pressed="${!!b.fav}" data-fav style="color:${b.fav ? '#F2C46B' : '#fff'}">${b.fav ? icon('star', 20) : icon('star', 20, 'fill="none"')}</button>
-        <button class="icon-btn" aria-label="Mais opções" data-more>${icon('dots', 20)}</button>
+    <div class="hero">
+      <div class="hero-bg" style="${b.cover ? `background-image:url('${esc(b.cover)}');background-color:${bg}` : `background:${bg}`}"></div>
+      <div class="hero-bar">
+        <button class="icon-btn" aria-label="Voltar" data-back>${icon('back')}</button>
+        <div style="display:flex;gap:8px">
+          <button class="icon-btn" aria-label="${b.fav ? 'Tirar dos favoritos' : 'Marcar como favorito'}" aria-pressed="${!!b.fav}" data-fav style="color:${b.fav ? '#EDBE63' : '#fff'}">${b.fav ? icon('star', 20) : icon('star', 20, 'fill="none"')}</button>
+          <button class="icon-btn" aria-label="Mais opções" data-more>${icon('dots', 20)}</button>
+        </div>
       </div>
-      <div class="big-cover" style="background:${bg};filter:brightness(.85)">
+      <div class="big-cover" style="background:${bg}">
         ${b.cover ? `<img src="${esc(b.cover.replace('zoom=1', 'zoom=2'))}" alt="Capa de ${esc(b.title)}" onerror="this.remove()">` : ''}
         <span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.authors || [])[0] || '')}</span>
       </div>
@@ -32,13 +35,13 @@ export function renderBook(el, id) {
       ${b.wish ? '<p class="eyebrow">Lista de desejos</p>' : ''}
       <h1>${esc(b.title)}</h1>
       ${b.subtitle ? `<p class="small muted">${esc(b.subtitle)}</p>` : ''}
-      <p style="font-weight:500">${(b.authors || []).map((a) => `<a href="#/livros/autor/${encodeURIComponent(a)}" style="text-decoration:none">${esc(a)}</a>`).join(', ') || 'Autor desconhecido'}</p>
-      ${meta ? `<p class="small muted">${esc(meta)}</p>` : ''}
+      <p class="by">${(b.authors || []).map((a) => `<a href="#/livros/autor/${encodeURIComponent(a)}" style="text-decoration:none">${esc(a)}</a>`).join(', ') || '<span class="muted">Autor desconhecido</span>'}</p>
+      ${meta ? `<div class="meta-row">${[b.genre, b.year, b.pages && `${b.pages} págs.`, b.publisher].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
     </div>
 
     ${b.wish ? `
-      ${b.order && b.order.status !== 'chegou' ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none;background:#FBF1DC;border-color:#EEDDB6">
-        <div class="loc-ico" style="background:#C98A1B;color:#1B2440">${icon('gift')}</div>
+      ${b.order && b.order.status !== 'chegou' ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none;background:var(--cream)">
+        <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('gift')}</div>
         <div style="flex:1"><p class="xs muted">Encomenda${b.order.store ? ' · ' + esc(b.order.store) : ''}</p><p style="font-weight:600">${b.order.status === 'caminho' ? 'A caminho' : 'Encomendado'}</p>${b.order.tracking ? `<p class="xs muted">${esc(b.order.tracking)}</p>` : ''}</div>${icon('next', 18)}</a>`
       : `<button class="btn light block" data-order>${icon('gift', 20)} Encomendar</button>`}
       <button class="btn gold block" data-bought>${icon('check', 20)} Já o tenho: passar para a biblioteca</button>
@@ -53,19 +56,20 @@ export function renderBook(el, id) {
       </div>` : ''}
 
     <div class="card loc-card">
-      <div class="loc-ico">${icon('pin')}</div>
-      <div style="flex:1;min-width:0">
-        <p class="xs muted">Onde está</p>
-        <p style="font-weight:600">${esc(locText(b.loc, { short: true }))}</p>
-        ${b.loc?.pos ? `<p class="xs muted">${b.loc.pos}.º a contar da esquerda</p>` : ''}
-      </div>
-      ${b.loc?.room ? `<a class="pill" href="#/estantes/${b.id}">Ver</a>` : ''}
+      <a href="${b.loc?.room ? `#/estantes/${b.id}` : '#'}" ${b.loc?.room ? '' : 'data-loc2'} style="display:flex;align-items:center;gap:14px;flex:1;min-width:0;text-decoration:none;color:inherit">
+        <div class="loc-ico">${icon('pin')}</div>
+        <div style="flex:1;min-width:0">
+          <p class="xs muted">Onde está${b.loc?.room ? ' · toca para ver na estante' : ''}</p>
+          <p style="font-weight:600;line-height:1.3">${esc(locText(b.loc, { short: true }))}</p>
+          ${b.loc?.pos ? `<p class="xs muted">${b.loc.pos}.º a contar da esquerda</p>` : ''}
+        </div>
+      </a>
       <button class="pill" data-loc>${b.loc?.room ? 'Mudar' : 'Definir'}</button>
     </div>
 
     ${b.loan?.to ? `
-    <div class="card" style="display:flex;align-items:center;gap:14px;background:#FBF1DC;border-color:#EEDDB6">
-      <div class="loc-ico" style="background:#C98A1B;color:#1B2440">${icon('hand')}</div>
+    <div class="card" style="display:flex;align-items:center;gap:14px;background:var(--cream)">
+      <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('hand')}</div>
       <div style="flex:1"><p class="xs muted">Emprestado</p><p style="font-weight:600">${esc(b.loan.to)}</p><p class="xs muted">desde ${fmtDate(b.loan.date)}</p></div>
       <button class="pill" data-return>Devolvido</button>
     </div>` : ''}
@@ -73,7 +77,7 @@ export function renderBook(el, id) {
 
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="section-h">
-        <h2 style="font-size:19px">Resumo</h2>
+        <h2 style="font-size:21px">Resumo</h2>
         ${b.summarySource === 'ia' ? `<span class="ai-badge">${icon('spark', 14)} Gerado por IA</span>` : b.summarySource === 'editora' ? '<span class="ai-badge" style="background:#EFE9DC;color:#5B6170">Da editora</span>' : ''}
       </div>
       ${b.summary ? `<p class="summary">${esc(b.summary).replace(/\n+/g, '<br><br>')}</p>`
@@ -83,11 +87,11 @@ export function renderBook(el, id) {
       ${(!b.summary || (hasAI() && b.summarySource !== 'ia')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
     </div>
 
-    ${b.quote?.text ? `<figure class="quote"><blockquote>${esc(b.quote.text)}</blockquote><figcaption><span>${b.quote.source === 'ia' ? 'Citação sugerida pela IA' : 'Citação escolhida'}</span><button class="link" data-q>Mudar</button></figcaption></figure>` : `<button class="btn light block" data-q>Guardar uma citação deste livro</button>`}
+    ${b.quote?.text ? `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${esc(b.quote.text)}</blockquote><figcaption><span>${b.quote.source === 'ia' ? 'Citação sugerida pela IA' : 'Citação escolhida'}</span><button class="link" data-q>Mudar</button></figcaption></figure>` : `<button class="btn light block" data-q>Guardar uma citação deste livro</button>`}
 
     ${(b.keywords || []).length ? `
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <h2 style="font-size:19px">Palavras-chave</h2>
+      <h2 style="font-size:21px">Palavras-chave</h2>
       <div class="wrap-chips">${b.keywords.map((k) => `<a class="tag" style="text-decoration:none" href="#/livros/palavra/${encodeURIComponent(k)}">${esc(k)}</a>`).join('')}</div>
     </div>` : ''}
 
@@ -106,7 +110,7 @@ export function renderBook(el, id) {
     </div>` : ''}
 
     <div class="card field">
-      <label for="notes" style="font:600 19px var(--serif);color:var(--ink)">Notas</label>
+      <label for="notes" style="font:600 21px var(--serif);color:var(--ink);letter-spacing:-.015em">Notas</label>
       <textarea id="notes" placeholder="Uma citação, de quem foi oferta, o que achou…">${esc(b.notes || '')}</textarea>
     </div>
 
@@ -124,6 +128,7 @@ export function renderBook(el, id) {
     pr.onchange = () => save({ page: +pr.value });
     pn.onchange = () => save({ page: Math.max(0, Math.min(b.pages, +pn.value || 0)) });
   }
+  el.querySelector('[data-loc2]')?.addEventListener('click', (e) => { e.preventDefault(); el.querySelector('[data-loc]').click(); });
   el.querySelector('[data-loc]')?.addEventListener('click', async () => {
     const loc = await pickLocation(b.loc, { withPos: true });
     if (loc) save({ loc }, 'Sítio guardado');

@@ -59,7 +59,7 @@ export function renderShelves(el, focusId) {
     <div id="shelf-list"></div>
     ` : `<div class="card empty"><p class="hint">Ainda não há estantes nesta divisão.</p><button class="btn" data-manage>Criar estante</button></div>`}
     ${noPlace ? `<a class="card" href="#/livros/semsitio" style="display:flex;align-items:center;gap:12px;text-decoration:none" data-noplace>
-      <div class="loc-ico" style="background:#EFE9DC;color:#8A5A0B">${icon('pin')}</div>
+      <div class="loc-ico" style="background:var(--cream);color:var(--gold-text)">${icon('pin')}</div>
       <div style="flex:1"><p style="font-weight:600">${noPlace} ${noPlace === 1 ? 'livro sem sítio' : 'livros sem sítio'}</p><p class="xs muted">Toca para lhes dar um lugar</p></div>${icon('next', 18)}</a>` : ''}
   `;
 
