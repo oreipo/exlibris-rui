@@ -9,7 +9,7 @@ const cov = (isbn) => (isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-M.j
 const HOUSE = {
   rooms: [
     { id: 'demo-sala', name: 'Sala', demo: true, cases: [
-      { id: 'demo-sala-1', name: 'Estante 1', note: 'junto à janela', shelves: 5 },
+      { id: 'demo-sala-1', name: 'Estante de cubos', note: 'junto à janela', shelves: 3, cols: 4 },
       { id: 'demo-sala-2', name: 'Estante 2', note: 'ao lado da lareira', shelves: 4 },
     ] },
     { id: 'demo-escritorio', name: 'Escritório', demo: true, cases: [
@@ -20,6 +20,9 @@ const HOUSE = {
     ] },
   ],
 };
+
+// Na estante de cubos, a «prateleira» da lista abaixo passa a [fila, cubo]
+const CUBES = { 'demo-sala-1': { 1: [1, 1], 2: [1, 2], 3: [2, 2], 4: [2, 4] } };
 
 // [título, autor, ano, isbn, divisão, estante, prateleira, estado, extras]
 const BOOKS = [
@@ -79,7 +82,8 @@ export function hasDemo() { return allBooks().some((b) => b.demo); }
 export async function loadDemo() {
   const now = Date.now();
   const house = getHouse();
-  for (const r of HOUSE.rooms) if (!house.rooms.some((x) => x.id === r.id)) house.rooms.push(structuredClone(r));
+  house.rooms = house.rooms.filter((x) => !x.demo);
+  for (const r of HOUSE.rooms) house.rooms.push(structuredClone(r));
   // A divisão por omissão "Sala" (vazia) dá lugar à de exemplo
   house.rooms = house.rooms.filter((r) => r.demo || r.id !== 'sala' || allBooks().some((b) => b.loc?.room === 'sala'));
   await saveHouse(house);
@@ -91,7 +95,7 @@ export async function loadDemo() {
     return {
       id: `demo${i}`, demo: true, title, authors: [author], year, isbn, cover: cov(isbn), color: spineColor(title),
       status, addedAt: now - i * DAY * 3, readAt: status === 'lido' ? now - i * DAY * 9 : undefined,
-      loc: room ? { room, case: bc, shelf, pos: pos[k] } : null,
+      loc: room ? { room, case: bc, ...(CUBES[bc]?.[shelf] ? { shelf: CUBES[bc][shelf][0], col: CUBES[bc][shelf][1] } : { shelf }), pos: pos[k] } : null,
       summarySource: rest.summary ? 'ia' : '',
       keywords: [], themes: [], ...rest,
       quote: quote ? { text: quote, source: 'ia' } : undefined,

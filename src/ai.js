@@ -55,9 +55,11 @@ const SPINES_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['position', 'title', 'author', 'confidence', 'alternatives'],
+        required: ['cubeRow', 'cubeCol', 'position', 'title', 'author', 'confidence', 'alternatives'],
         properties: {
-          position: { type: 'integer', description: 'Ordem na prateleira, da esquerda para a direita, a começar em 1' },
+          cubeRow: { type: 'integer', description: 'Em que fila de compartimentos/prateleiras da FOTO está, a contar de cima, a começar em 1 (a fila mais acima que aparece na foto, mesmo cortada, é a 1)' },
+          cubeCol: { type: 'integer', description: 'Em que coluna de compartimentos da FOTO está, a contar da esquerda, a começar em 1. Se a estante não tem divisórias verticais, é sempre 1' },
+          position: { type: 'integer', description: 'Ordem dentro desse compartimento, da esquerda para a direita, a começar em 1' },
           title: { type: 'string' },
           author: { type: 'string', description: 'Vazio se não se vê' },
           confidence: { type: 'string', enum: ['alta', 'baixa'] },
@@ -80,21 +82,29 @@ const SPINES_SCHEMA = {
 export async function readSpines(imageB64, mediaType = 'image/jpeg') {
   const out = await ask({
     system: SYSTEM,
-    effort: 'medium',
+    effort: 'high',
     schema: SPINES_SCHEMA,
     content: [
       { type: 'image', source: { type: 'base64', media_type: mediaType, data: imageB64 } },
       {
         type: 'text',
         text:
-          'Esta foto mostra lombadas de livros numa prateleira. Identifica cada livro, da esquerda para a direita. ' +
-          'Lê o título e o autor tal como estão escritos (muitos livros são portugueses). Usa o teu conhecimento para completar ' +
-          'títulos cortados ou abreviados, mas marca confidence "baixa" e dá alternativas quando não tiveres a certeza. ' +
-          'Ignora objetos que não sejam livros. Se não houver livros, devolve uma lista vazia.',
+          'Esta foto mostra uma estante com lombadas de livros. Pode ser uma estante de cubos (compartimentos em grelha) e a foto pode apanhar vários cubos de uma vez, ' +
+          'incluindo cubos cortados nas margens. A foto pode estar escura, tremida ou de lado.\n\n' +
+          'Para cada livro diz em que compartimento da foto está (cubeRow a contar de cima, cubeCol a contar da esquerda, ambos a começar em 1) ' +
+          'e a ordem dentro do compartimento, da esquerda para a direita.\n\n' +
+          'Regras:\n' +
+          '- Lê o título e o autor tal como estão escritos. Os livros podem estar em português, inglês, espanhol ou outra língua: não traduzas.\n' +
+          '- As lombadas costumam ter o texto na vertical; há livros inclinados ou deitados. Roda mentalmente a imagem para ler.\n' +
+          '- Usa o teu conhecimento de livros reais para completar títulos cortados, desfocados ou abreviados, e o autor quando só se vê o título (ou o contrário). ' +
+          'Quando não tiveres a certeza, marca confidence "baixa" e dá até 3 alternativas plausíveis.\n' +
+          '- Inclui também os livros de que só consegues ler parte, com confidence "baixa", mas não inventes livros onde não se lê nada.\n' +
+          '- Não repitas o mesmo livro. Ignora objetos que não sejam livros, editoras e números de coleção.\n' +
+          'Se não houver livros, devolve uma lista vazia.',
       },
     ],
   });
-  return out.books.sort((a, b) => a.position - b.position);
+  return out.books.sort((a, b) => a.cubeRow - b.cubeRow || a.cubeCol - b.cubeCol || a.position - b.position);
 }
 
 // ---------- 2. Resumo, palavras-chave e temas ----------
@@ -247,13 +257,32 @@ export async function extractOrder({ text, image }) {
 }
 
 // ---------- Utilitário: reduzir fotos antes de enviar ----------
-export async function fileToJpegB64(file, maxSide = 1800) {
+// Brilho médio (0–255) de uma miniatura da imagem
+function meanLuma(bmp) {
+  const c = document.createElement('canvas');
+  c.width = 48; c.height = 48;
+  const x = c.getContext('2d');
+  x.drawImage(bmp, 0, 0, 48, 48);
+  const d = x.getImageData(0, 0, 48, 48).data;
+  let t = 0;
+  for (let i = 0; i < d.length; i += 4) t += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  return t / (d.length / 4);
+}
+
+export async function fileToJpegB64(file, maxSide = 1800, { enhance = false } = {}) {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
   const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
-  canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  const ctx = canvas.getContext('2d');
+  // Fotos de estantes costumam sair escuras: aclarar e dar contraste ajuda a ler as lombadas
+  if (enhance) {
+    const luma = meanLuma(bmp);
+    if (luma < 120) ctx.filter = `brightness(${Math.min(1.9, 125 / Math.max(luma, 30)).toFixed(2)}) contrast(1.15) saturate(1.05)`;
+    else ctx.filter = 'contrast(1.08)';
+  }
+  ctx.drawImage(bmp, 0, 0, w, h);
   const url = canvas.toDataURL('image/jpeg', 0.85);
   return { b64: url.split(',')[1], url };
 }

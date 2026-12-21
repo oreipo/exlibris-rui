@@ -49,6 +49,9 @@ export function cover(book, w = 44, h = 64) {
 
 export function authorLine(book) { return (book.authors || []).join(', '); }
 
+// Estante em grelha de cubos (filas × colunas), como as do Rui
+export function isGrid(bc) { return (bc?.cols || 1) > 1; }
+
 export function locText(loc, { short = false } = {}) {
   if (!loc?.room) return 'Sem sítio definido';
   const house = getHouse();
@@ -57,7 +60,8 @@ export function locText(loc, { short = false } = {}) {
   const bc = room.cases.find((c) => c.id === loc.case);
   const parts = [room.name];
   if (bc) parts.push(bc.name);
-  if (loc.shelf) parts.push(short ? `Prat. ${loc.shelf}` : `Prateleira ${loc.shelf}`);
+  if (isGrid(bc) && loc.shelf) parts.push(short ? `Fila ${loc.shelf} · Cubo ${loc.col || 1}` : `Fila ${loc.shelf}, cubo ${loc.col || 1}`);
+  else if (loc.shelf) parts.push(short ? `Prat. ${loc.shelf}` : `Prateleira ${loc.shelf}`);
   return parts.join(' › ');
 }
 

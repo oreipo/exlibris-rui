@@ -1,5 +1,6 @@
 import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettings, newId } from '../db.js';
-import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate } from '../ui.js';
+import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid } from '../ui.js';
+import { caseSheet } from './shelves.js';
 import { spineColor } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
 import { hasAI } from '../ai.js';
@@ -235,16 +236,18 @@ function editSheet(b) {
 }
 
 /** Escolher divisão › estante › prateleira (e opcionalmente a posição). Devolve loc ou null. */
-export function pickLocation(current, { withPos = false, title = 'Onde está?' } = {}) {
+export function pickLocation(current, { withPos = false, title = 'Onde está?', gridHint = '' } = {}) {
   return new Promise((resolve) => {
     let done = false;
     const house = getHouse();
-    let loc = { room: current?.room || house.rooms[0]?.id, case: current?.case, shelf: current?.shelf || 1, pos: current?.pos || '' };
+    let loc = { room: current?.room || house.rooms[0]?.id, case: current?.case, shelf: current?.shelf || 1, col: current?.col || 1, pos: current?.pos || '' };
     const draw = (el, close) => {
       const room = house.rooms.find((r) => r.id === loc.room) || house.rooms[0];
       if (room && !room.cases.find((c) => c.id === loc.case)) loc.case = room.cases[0]?.id;
       const bc = room?.cases.find((c) => c.id === loc.case);
       if (bc && loc.shelf > bc.shelves) loc.shelf = 1;
+      const grid = isGrid(bc);
+      if (bc && grid && loc.col > bc.cols) loc.col = 1;
       el.innerHTML = `<span class="grip"></span>
         <h2 class="title-l">${esc(title)}</h2>
         <div class="field"><span class="lbl">Divisão</span>
@@ -253,32 +256,35 @@ export function pickLocation(current, { withPos = false, title = 'Onde está?' }
         ${room ? `<div class="field"><span class="lbl">Estante</span>
           <div class="wrap-chips">${room.cases.map((c) => `<button class="pill ${c.id === bc?.id ? 'on' : ''}" data-case="${c.id}">${esc(c.name)}</button>`).join('')}
           <button class="pill" data-newcase>${icon('plus', 16)} Nova</button></div></div>` : ''}
-        ${bc ? `<div class="field"><span class="lbl">Prateleira (de cima para baixo)</span>
+        ${bc && grid ? `<div class="field"><span class="lbl">${esc(gridHint || 'Cubo: toca no sítio certo (a 1.ª fila é a de cima)')}</span>
+          <div class="cube-pick" style="grid-template-columns:repeat(${bc.cols},minmax(0,1fr))">${Array.from({ length: bc.shelves * bc.cols }, (_, k) => { const r = Math.floor(k / bc.cols) + 1, c = (k % bc.cols) + 1; return `<button class="${r === +loc.shelf && c === +loc.col ? 'on' : ''}" data-cell="${r}|${c}" aria-label="Fila ${r}, cubo ${c}">${r}.${c}</button>`; }).join('')}</div></div>` : ''}
+        ${bc && !grid ? `<div class="field"><span class="lbl">Prateleira (de cima para baixo)</span>
           <div class="wrap-chips">${Array.from({ length: bc.shelves }, (_, i) => i + 1).map((n) => `<button class="pill ${n === +loc.shelf ? 'gold-on' : ''}" data-shelf="${n}" style="min-width:44px;justify-content:center">${n}</button>`).join('')}</div></div>` : ''}
         ${withPos ? `<div class="field"><label for="pos">Posição na prateleira, a contar da esquerda (opcional)</label><input id="pos" type="number" inputmode="numeric" min="1" value="${esc(loc.pos)}"></div>` : ''}
         <div class="row"><button class="btn light" data-clear>Sem sítio</button><button class="btn" data-ok ${bc ? '' : 'disabled'}>Guardar</button></div>`;
       el.querySelectorAll('[data-room]').forEach((x) => x.onclick = () => { loc.room = x.dataset.room; loc.case = null; draw(el, close); });
       el.querySelectorAll('[data-case]').forEach((x) => x.onclick = () => { loc.case = x.dataset.case; draw(el, close); });
-      el.querySelectorAll('[data-shelf]').forEach((x) => x.onclick = () => { loc.shelf = +x.dataset.shelf; draw(el, close); });
+      el.querySelectorAll('[data-shelf]').forEach((x) => x.onclick = () => { loc.shelf = +x.dataset.shelf; loc.col = 1; draw(el, close); });
+      el.querySelectorAll('[data-cell]').forEach((x) => x.onclick = () => { [loc.shelf, loc.col] = x.dataset.cell.split('|').map(Number); draw(el, close); });
       el.querySelector('[data-newroom]').onclick = async () => {
         const name = prompt('Nome da divisão (ex.: Escritório, Quarto, Sótão)');
         if (!name?.trim()) return;
-        const r = { id: newId(), name: name.trim(), cases: [{ id: newId(), name: 'Estante 1', note: '', shelves: 5 }] };
+        const r = { id: newId(), name: name.trim(), cases: [] };
         house.rooms.push(r); await saveHouse(house);
+        const c = await caseSheet(r);
+        if (!c) { r.cases.push({ id: newId(), name: 'Estante 1', note: '', shelves: 5 }); await saveHouse(house); }
         loc.room = r.id; loc.case = r.cases[0].id; draw(el, close);
       };
       el.querySelector('[data-newcase]')?.addEventListener('click', async () => {
-        const n = prompt('Quantas prateleiras tem esta estante?', '5');
-        if (!n) return;
-        const c = { id: newId(), name: `Estante ${room.cases.length + 1}`, note: '', shelves: Math.max(1, Math.min(20, +n || 5)) };
-        room.cases.push(c); await saveHouse(house);
-        loc.case = c.id; draw(el, close);
+        const c = await caseSheet(room);
+        if (c) loc.case = c.id;
+        draw(el, close);
       });
       el.querySelector('[data-clear]').onclick = () => { done = true; close(); resolve({}); };
       el.querySelector('[data-ok]').onclick = async () => {
         if (withPos) loc.pos = +el.querySelector('#pos').value || '';
         done = true; close();
-        await saveSettings({ lastLoc: { room: loc.room, case: loc.case, shelf: loc.shelf } });
+        await saveSettings({ lastLoc: { room: loc.room, case: loc.case, shelf: loc.shelf, col: loc.col } });
         resolve({ ...loc });
       };
     };

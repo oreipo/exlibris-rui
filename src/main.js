@@ -1,5 +1,5 @@
 import './style.css';
-import { loadAll, loadMeta, onChange, getSettings } from './db.js';
+import { loadAll, loadMeta, onChange, getSettings, getHouse } from './db.js';
 import { icon } from './ui.js';
 import { renderLibrary, renderBookList } from './views/library.js';
 import { renderBook } from './views/book.js';
@@ -86,6 +86,8 @@ async function start() {
     pending = true;
     requestAnimationFrame(() => { pending = false; refresh(); });
   });
+  // Dados de exemplo antigos: atualizar para a estante de cubos
+  if (hasDemo() && getHouse().rooms.some((r) => r.cases.some((c) => c.id === 'demo-sala-1' && !c.cols))) await loadDemo();
   if (location.hash.startsWith('#/exemplo')) {
     if (!hasDemo()) await loadDemo();
     location.replace('#/biblioteca');

@@ -1,5 +1,5 @@
-import { getSettings, library, saveMany } from '../db.js';
-import { esc, icon, cover, authorLine, locText, toast } from '../ui.js';
+import { getSettings, library, saveMany, getHouse } from '../db.js';
+import { esc, icon, cover, authorLine, locText, toast, isGrid } from '../ui.js';
 import { byIsbn, byTitleAuthor, sameBook, spineColor } from '../books.js';
 import { hasAI, readSpines, fileToJpegB64 } from '../ai.js';
 import { startBarcode, stopBarcode } from '../scan.js';
@@ -60,7 +60,7 @@ export function renderAdd(el) {
       ` : `
         <label class="add-option hero-opt" ${ai ? '' : 'style="opacity:.6"'}>
           <div class="ico">${icon('camera', 26)}</div>
-          <div style="flex:1"><b>Fotografar lombadas</b><span>Uma prateleira por foto, de frente e com boa luz</span></div>
+          <div style="flex:1"><b>Fotografar lombadas</b><span>Uma ou várias prateleiras ou cubos por foto, de frente e com luz</span></div>
           ${ai ? '<input type="file" accept="image/*" capture="environment" data-photo aria-label="Tirar foto às lombadas">' : ''}
         </label>
         ${ai ? `<label class="add-option" style="padding:12px 16px">
@@ -96,7 +96,7 @@ export function renderAdd(el) {
   `;
 
   el.querySelector('[data-loc]').onclick = async () => {
-    const l = await pickLocation(loc, { title: 'Onde vão ficar estes livros?' });
+    const l = await pickLocation(loc, { title: 'Onde vão ficar estes livros?', gridHint: 'Se a foto apanhar vários cubos, toca no de cima à esquerda' });
     if (l) { loc = l.room ? l : null; renderAdd(el); }
   };
   el.querySelectorAll('[data-mode]').forEach((x) => x.onclick = () => { mode = x.dataset.mode; renderAdd(el); });
@@ -173,7 +173,7 @@ async function processPhotos(files, el) {
     const entry = { url: '', status: 'a ler', count: 0 };
     let img;
     try {
-      img = await fileToJpegB64(file);
+      img = await fileToJpegB64(file, 2400, { enhance: true });
     } catch {
       toast('Não consegui abrir esta foto.');
       continue;
@@ -197,7 +197,7 @@ async function processPhotos(files, el) {
           picks = picks.slice(0, 4);
         }
         const doubt = d.confidence === 'baixa' || !picks.length;
-        return { key: candidateKey(picks[0] || d), detected: d, picks, choice: picks.length ? 0 : -1, doubt, photo: entry.url, pos: startPos + i, source: 'foto' };
+        return { key: candidateKey(picks[0] || d), detected: d, picks, choice: picks.length ? 0 : -1, doubt, include: picks.length ? undefined : d.confidence === 'alta', photo: entry.url, pos: d.position || startPos + i, cell: { r: Math.max(0, (d.cubeRow || 1) - 1), c: Math.max(0, (d.cubeCol || 1) - 1) }, source: 'foto' };
       }));
       results.forEach(addCandidate);
       entry.status = 'ok';
@@ -207,6 +207,20 @@ async function processPhotos(files, el) {
     rerender();
   }
 }
+
+// Onde fica cada livro: o sítio escolhido é o compartimento de cima à esquerda da foto;
+// a IA diz em que fila/coluna da foto está cada livro.
+function caseOf(l) { return getHouse().rooms.find((r) => r.id === l?.room)?.cases.find((x) => x.id === l.case); }
+function placeFor(c) {
+  if (!loc?.room) return null;
+  const bc = caseOf(loc);
+  const r = c.cell?.r || 0, k = c.cell?.c || 0;
+  const shelf = Math.min(bc?.shelves || 99, (+loc.shelf || 1) + r);
+  const out = { room: loc.room, case: loc.case, shelf, pos: c.pos || '' };
+  if (isGrid(bc)) out.col = Math.min(bc.cols, (+loc.col || 1) + k);
+  return out;
+}
+function multiCell() { return pending.some((c) => c.cell && (c.cell.r || c.cell.c)); }
 
 // ---------------- Rever ----------------
 export function renderReview(el) {
@@ -227,7 +241,7 @@ export function renderReview(el) {
     </div>
     <div class="card dark" style="display:flex;align-items:center;gap:12px;padding:12px 14px">
       <div class="loc-ico" style="background:rgba(242,196,107,.16);width:40px;height:40px">${icon('shelves', 20)}</div>
-      <div style="flex:1"><p class="xs" style="color:#C9CEDC">Guardar todos em</p><p style="font-weight:600">${esc(loc?.room ? locText(loc, { short: true }) : 'Sem sítio definido')}</p></div>
+      <div style="flex:1"><p class="xs" style="color:#C9CEDC">${multiCell() ? 'Compartimento de cima à esquerda da foto' : 'Guardar todos em'}</p><p style="font-weight:600">${esc(loc?.room ? locText(loc, { short: true }) : 'Sem sítio definido')}</p></div>
       <button class="pill" data-loc style="background:#F2C46B;border:0;color:#141B31;font-weight:700">Mudar</button>
     </div>
     <div class="card flush">
@@ -240,7 +254,7 @@ export function renderReview(el) {
   `;
 
   el.querySelector('[data-loc]').onclick = async () => {
-    const l = await pickLocation(loc, { title: 'Onde vão ficar estes livros?' });
+    const l = await pickLocation(loc, { title: 'Onde vão ficar estes livros?', gridHint: 'Toca no cubo de cima à esquerda que aparece na foto' });
     if (l) { loc = l.room ? l : null; renderReview(el); }
   };
   el.querySelectorAll('[data-inc]').forEach((x) => x.onclick = () => { const c = pending[+x.dataset.inc]; c.include = !c.include; renderReview(el); });
@@ -261,7 +275,7 @@ export function renderReview(el) {
         ...rest,
         status: 'porler',
         color: spineColor(base.title),
-        loc: loc?.room ? { room: loc.room, case: loc.case, shelf: loc.shelf, pos: c.pos || '' } : null,
+        loc: placeFor(c),
         addedVia: c.source,
       };
     });
@@ -282,7 +296,7 @@ function row(c, i) {
     return `<div class="review-row doubt" style="gap:10px">
       <div style="display:flex;align-items:center;gap:12px">
         ${c.photo ? `<img src="${c.photo}" alt="" style="width:38px;height:54px;object-fit:cover;border-radius:4px">` : ''}
-        <div style="flex:1"><p style="font-weight:600">${detected || 'Livro'}</p><p class="small" style="color:#7A4E08">${c.picks.length ? 'Lombada pouco nítida. É qual destes?' : 'Não encontrei este livro nas bases.'}</p></div>
+        <div style="flex:1"><p style="font-weight:600">${detected || 'Livro'}</p>${multiCell() && placeFor(c) ? `<p class="xs muted">${esc(locText(placeFor(c), { short: true }).split(' › ').pop())}</p>` : ''}<p class="small" style="color:#7A4E08">${c.picks.length ? 'Lombada pouco nítida. É qual destes?' : 'Não encontrei este livro nas bases.'}</p></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
         ${c.picks.map((p, k) => `<button class="opt ${c.choice === k && c.include ? 'on' : ''}" data-choice="${i}|${k}">${cover(p, 26, 38)}<span style="flex:1"><b>${esc(p.title)}</b><br><span class="xs muted">${esc(authorLine(p))}${p.year ? ' · ' + p.year : ''}${alreadyHave(p) ? ' · já tens' : ''}</span></span></button>`).join('')}
@@ -297,6 +311,7 @@ function row(c, i) {
       <p style="font-weight:600;font-size:15px">${esc(b?.title || c.detected?.title)}</p>
       <p class="small muted">${esc(b ? authorLine(b) : c.detected?.author || '')}${b?.year ? ' · ' + b.year : ''}</p>
       ${c.dup ? '<p class="xs" style="color:#8A5A0B;font-weight:600">Já tens este livro</p>' : ''}
+      ${multiCell() && placeFor(c) ? `<p class="xs muted">${icon('pin', 12)} ${esc(locText(placeFor(c), { short: true }).split(' › ').pop())}</p>` : ''}
     </div>
     ${check}
   </div>`;
