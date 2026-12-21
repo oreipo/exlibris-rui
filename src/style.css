@@ -205,3 +205,11 @@ p { margin: 0; }
 .suggest-card { display: flex; gap: 14px; align-items: flex-start; }
 .hint { font-size: 13px; line-height: 1.45; color: var(--muted); }
 .notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--cream); color: #5E4208; font-size: 13px; line-height: 1.45; }
+
+/* ---------- citação ---------- */
+.quote { margin: 0; padding: 16px 18px 12px; border-radius: 18px; background: var(--ink); color: var(--paper); position: relative; }
+.quote::before { content: '“'; position: absolute; top: -6px; left: 12px; font: 600 54px/1 var(--serif); color: var(--gold); opacity: .9; }
+.quote blockquote { margin: 0; padding-left: 20px; font: italic 400 17px/1.5 var(--serif); }
+.quote figcaption { margin-top: 8px; padding-left: 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: #C9CEDC; }
+.quote figcaption a { color: var(--gold); text-decoration: none; font-weight: 600; }
+.quote .link { color: var(--gold); padding: 4px 0; min-height: 32px; }

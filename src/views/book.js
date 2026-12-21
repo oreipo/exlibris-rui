@@ -83,6 +83,8 @@ export function renderBook(el, id) {
       ${(!b.summary || (hasAI() && b.summarySource !== 'ia')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
     </div>
 
+    ${b.quote?.text ? `<figure class="quote"><blockquote>${esc(b.quote.text)}</blockquote><figcaption><span>${b.quote.source === 'ia' ? 'Citação sugerida pela IA' : 'Citação escolhida'}</span><button class="link" data-q>Mudar</button></figcaption></figure>` : `<button class="btn light block" data-q>Guardar uma citação deste livro</button>`}
+
     ${(b.keywords || []).length ? `
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <h2 style="font-size:19px">Palavras-chave</h2>
@@ -128,6 +130,7 @@ export function renderBook(el, id) {
   });
   el.querySelector('[data-return]')?.addEventListener('click', () => save({ loan: null, loanHistory: [...(b.loanHistory || []), { ...b.loan, back: Date.now() }] }, 'Devolvido. Bem-vindo a casa!'));
   el.querySelector('[data-enrich]')?.addEventListener('click', () => { queueEnrich([b.id], { force: true }); setTimeout(() => location.hash === `#/livro/${b.id}` && renderBook(el, id), 50); });
+  el.querySelector('[data-q]').onclick = () => quoteSheet(b);
   el.querySelector('#notes').addEventListener('change', (e) => save({ notes: e.target.value }, 'Notas guardadas'));
   el.querySelector('[data-bought]')?.addEventListener('click', async () => {
     const loc = await pickLocation(null, { title: 'Onde vai ficar?' });
@@ -159,6 +162,22 @@ function moreSheet(b) {
         location.hash = '#/biblioteca';
       }
     });
+  });
+}
+
+function quoteSheet(b) {
+  sheet(`
+    <h2 class="title-l">Citação</h2>
+    <p class="hint">Aparece de vez em quando no início da biblioteca.</p>
+    <div class="field"><label for="qt">Frase do livro</label><textarea id="qt">${esc(b.quote?.text || '')}</textarea></div>
+    <div class="row"><button class="btn light" data-rm>Tirar</button><button class="btn" data-ok>Guardar</button></div>
+  `, (el, close) => {
+    el.querySelector('[data-ok]').onclick = async () => {
+      const t = el.querySelector('#qt').value.trim();
+      b.quote = t ? { text: t, source: 'rui' } : null;
+      await saveBook(b); close(); toast('Guardado');
+    };
+    el.querySelector('[data-rm]').onclick = async () => { b.quote = null; await saveBook(b); close(); };
   });
 }
 

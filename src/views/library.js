@@ -1,5 +1,6 @@
 import { library, wishlist, getSettings } from '../db.js';
 import { orders } from './orders.js';
+import { quoteForSession, nextQuote } from '../quotes.js';
 import { esc, icon, cover, authorLine, locText, greeting, norm, statusLabel } from '../ui.js';
 
 let filter = 'todos';
@@ -72,6 +73,7 @@ export function renderLibrary(el) {
       <div><p class="muted small">${greeting()}, ${esc(s.name)}</p><h1 class="title-xl">A tua biblioteca</h1></div>
       <a href="#/definicoes" class="icon-btn dark" aria-label="Definições">${esc((s.name || 'R')[0])}</a>
     </div>
+    <figure class="quote" id="quote"></figure>
     <label class="search">
       ${icon('search', 20, 'style="color:#5B6170"')}
       <span class="sr-only">Pesquisar</span>
@@ -120,6 +122,14 @@ export function renderLibrary(el) {
     </div>`}
   `;
 
+  const qEl = el.querySelector('#quote');
+  const drawQuote = (q) => {
+    qEl.innerHTML = `<blockquote>${esc(q.text).replace(/ \/ /g, '<br>')}</blockquote>
+      <figcaption>${q.bookId ? `<a href="#/livro/${q.bookId}">` : '<span>'}${esc(q.author)}${q.title ? `, <i>${esc(q.title)}</i>` : ''}${q.bookId ? '</a>' : '</span>'}
+      <button class="link" data-nq aria-label="Outra citação">Outra</button></figcaption>`;
+    qEl.querySelector('[data-nq]').onclick = () => drawQuote(nextQuote());
+  };
+  drawQuote(quoteForSession());
   const results = el.querySelector('#results');
   const count = el.querySelector('#count');
   const draw = () => {

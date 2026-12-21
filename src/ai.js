@@ -101,12 +101,13 @@ export async function readSpines(imageB64, mediaType = 'image/jpeg') {
 const ENRICH_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['summary', 'keywords', 'themes', 'genre'],
+  required: ['summary', 'keywords', 'themes', 'genre', 'quote'],
   properties: {
     summary: { type: 'string', description: 'Resumo sem spoilers, 90 a 140 palavras, PT-PT' },
     keywords: { type: 'array', items: { type: 'string' }, description: '6 a 8 palavras-chave curtas (pessoas, lugares, épocas, conceitos)' },
     themes: { type: 'array', items: { type: 'string' }, description: '3 a 5 temas, cada um com 1 a 4 palavras' },
     genre: { type: 'string', description: 'Género principal numa ou duas palavras' },
+    quote: { type: 'string', description: 'Uma citação curta e verdadeira do livro (máx. 40 palavras), na edição portuguesa se a conheceres. Só se tiveres a certeza de que é real e deste livro; caso contrário, string vazia. Nunca inventes.' },
   },
 };
 

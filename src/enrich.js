@@ -18,7 +18,7 @@ export function allThemes() {
 export function needsEnrich(b) {
   if (b.wish) return false;
   if (!b.summary) return true;
-  return hasAI() && b.summarySource !== 'ia';
+  return hasAI() && (b.summarySource !== 'ia' || b.quote === undefined);
 }
 
 export function queueEnrich(ids, { force = false } = {}) {
@@ -50,6 +50,7 @@ async function run() {
           keywords: out.keywords,
           themes: out.themes,
           genre: out.genre,
+          quote: out.quote?.trim() ? { text: out.quote.trim(), source: 'ia' } : (b.quote?.source === 'rui' ? b.quote : null),
           summarySource: 'ia',
         });
       } else if (!b.summary) {
