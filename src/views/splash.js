@@ -1,15 +1,15 @@
 // Ecrã de abertura: várias capas à escolha (Definições › Abertura).
 import { getSettings, saveSettings } from '../db.js';
 import { esc, icon } from '../ui.js';
-import { allPhotos } from '../photos.js';
+import { allPhotos, prints } from '../photos.js';
 
 export const SPLASHES = [
+  { id: 'foto', name: 'Mariscadores (fotografias)' },
   { id: 'tinta', name: 'Tinta e lombadas' },
   { id: 'exlibris', name: 'Ex libris clássico' },
   { id: 'estante', name: 'Estante à luz' },
   { id: 'livro', name: 'Livro aberto' },
   { id: 'moderno', name: 'Tipográfico' },
-  { id: 'foto', name: 'Fotografias' },
 ];
 
 const year = () => '2026';
@@ -118,6 +118,7 @@ function foto(s) {
   return `<div class="sp sp-foto">
     <div class="ph-stage" aria-hidden="true"></div>
     <p class="ph-credit"></p>
+    ${prints().length ? `<div class="ph-prints" aria-hidden="true">${prints().map((p, i) => `<span style="--r:${[-4, 3, -2, 4, -3][i % 5]}deg;background-image:url('${esc(p.src)}')"></span>`).join('')}</div>` : ''}
     <div class="ph-text rise">
       <p class="ex">Ex libris</p>
       <h1>${esc(s.name)}</h1>
@@ -144,6 +145,8 @@ async function startPhotos(el) {
     const layer = document.createElement('div');
     layer.className = 'ph';
     layer.style.backgroundImage = `url("${p.src}")`;
+    if (p.size) layer.style.backgroundSize = p.size;
+    if (p.pos) layer.style.backgroundPosition = p.pos;
     stage.appendChild(layer);
     requestAnimationFrame(() => layer.classList.add('on'));
     const old = [...stage.children].slice(0, -1);
@@ -161,7 +164,7 @@ const RENDER = { tinta, exlibris, estante, livro, moderno, foto };
 
 export function renderSplash(el, style) {
   const s = getSettings();
-  const id = RENDER[style] ? style : (RENDER[s.splash] ? s.splash : 'tinta');
+  const id = RENDER[style] ? style : (RENDER[s.splash] ? s.splash : 'foto');
   el.className = '';
   el.innerHTML = RENDER[id](s);
   if (id === 'foto') startPhotos(el);

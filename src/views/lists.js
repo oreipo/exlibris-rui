@@ -95,12 +95,12 @@ export function renderSettings(el) {
       <div class="field"><label for="ded">Dedicatória</label><textarea id="ded">${esc(s.dedication)}</textarea></div>
       <div class="field"><label for="fr">De</label><input id="fr" value="${esc(s.from)}"></div>
       <div class="field"><span class="lbl">Capa da abertura</span>
-        <div class="wrap-chips">${SPLASHES.map((x) => `<a class="pill ${(s.splash || 'tinta') === x.id ? 'on' : ''}" href="#/abertura/${x.id}" data-sp="${x.id}">${esc(x.name)}</a>`).join('')}</div>
+        <div class="wrap-chips">${SPLASHES.map((x) => `<a class="pill ${(s.splash || 'foto') === x.id ? 'on' : ''}" href="#/abertura/${x.id}" data-sp="${x.id}">${esc(x.name)}</a>`).join('')}</div>
         <p class="xs muted">Toca para ver. A escolhida é a que está marcada.</p></div>
       <div class="field"><span class="lbl">Fotografias da abertura</span>
         <div class="ph-grid" id="ph-grid"></div>
         <label class="btn light block" style="cursor:pointer">${icon('photos', 18)} Escolher fotos do iPhone<input type="file" accept="image/*" multiple hidden id="ph-add"></label>
-        <p class="xs muted">Aparecem em ecrã inteiro na capa «Fotografias», a passar devagar, com o nome do fotógrafo (${esc(DEFAULT_CREDIT)}). Ficam guardadas só neste aparelho.</p></div>
+        <p class="xs muted">Aparecem em ecrã inteiro na capa «Mariscadores», a passar devagar, com o nome do fotógrafo (${esc(DEFAULT_CREDIT)}). Ficam guardadas só neste aparelho.</p></div>
       <div class="row"><a class="btn light" href="#/abertura">Ver abertura</a><button class="btn" data-savep>Guardar</button></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:12px">

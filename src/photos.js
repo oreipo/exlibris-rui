@@ -6,8 +6,15 @@ import { fileToJpegB64 } from './ai.js';
 
 export const DEFAULT_CREDIT = 'João Mariano';
 
-// { src: 'fotos/mariscadores-1.jpg', credit: 'João Mariano', caption: 'Mariscadores' }
-export const BUNDLED = [];
+// Mariscadores, de João Mariano (amigo do Rui; usadas com autorização).
+// hero: grande o suficiente para ecrã inteiro. print: pequenas, mostradas como provas em papel.
+export const BUNDLED = [
+  { src: 'fotos/mariscador-rochedo.jpg', credit: 'João Mariano', caption: 'Mariscadores', hero: true, size: 'auto 130%', pos: '56% 100%' },
+  { src: 'fotos/mariscador-falesia.jpg', credit: 'João Mariano', print: true },
+  { src: 'fotos/mariscadores-tres.jpg', credit: 'João Mariano', print: true },
+  { src: 'fotos/mariscador-espuma.jpg', credit: 'João Mariano', print: true },
+  { src: 'fotos/mariscadores-onda.jpg', credit: 'João Mariano', print: true },
+];
 
 const store = createStore('exlibris-fotos', 'fotos');
 let mine = null;
@@ -17,10 +24,14 @@ export async function myPhotos() {
   return mine;
 }
 
+const base = () => import.meta.env.BASE_URL || './';
+
+// Fotos para ecrã inteiro: as grandes que vêm com a app e as escolhidas no iPhone
 export async function allPhotos() {
-  const base = import.meta.env.BASE_URL || './';
-  return [...BUNDLED.map((p) => ({ ...p, src: base + p.src, bundled: true })), ...(await myPhotos()).map((p) => ({ ...p, src: p.url }))];
+  return [...BUNDLED.filter((p) => p.hero).map((p) => ({ ...p, src: base() + p.src, bundled: true })), ...(await myPhotos()).map((p) => ({ ...p, src: p.url }))];
 }
+
+export function prints() { return BUNDLED.filter((p) => p.print).map((p) => ({ ...p, src: base() + p.src })); }
 
 export async function addPhotos(files, credit = DEFAULT_CREDIT) {
   const list = await myPhotos();
