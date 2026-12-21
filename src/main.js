@@ -13,6 +13,7 @@ import { isPortuguese } from './lang.js';
 import { library } from './db.js';
 import { renderLists, renderSettings } from './views/lists.js';
 import { renderSplash } from './views/splash.js';
+import { renderIdeas } from './views/ideas.js';
 import { autoOn, syncOrders, connect } from './autoorders.js';
 
 const app = document.getElementById('app');
@@ -29,6 +30,7 @@ const routes = [
   [/^\/listas$/, renderLists, 'listas'],
   [/^\/encomendas$/, renderOrders, 'listas'],
   [/^\/definicoes$/, renderSettings, null],
+  [/^\/ideias$/, renderIdeas, 'listas'],
   [/^\/abertura(?:\/(\w+))?$/, renderSplash, null],
   [/^\/ligar\?u=(.+)$/, (el, u) => { el.className = 'screen'; el.innerHTML = '<p class="muted">A ligar as encomendas automáticas…</p>'; connect(u).then(() => location.replace('#/encomendas')); }, null],
   [/^\/exemplo$/, (el) => { el.className = 'screen'; el.innerHTML = '<p class="muted">A carregar exemplos…</p>'; (hasDemo() ? Promise.resolve() : loadDemo()).then(() => location.replace('#/biblioteca')); }, null],

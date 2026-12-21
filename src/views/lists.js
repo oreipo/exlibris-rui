@@ -32,6 +32,10 @@ export function renderLists(el) {
           <span class="num" style="font:600 17px var(--serif);color:var(--muted)">${n}</span>${icon('next', 18, 'style="color:#B5B9C4"')}
         </a>`).join('')}
     </div>
+    <a class="card idea-link" href="#/ideias">
+      <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('spark', 22)}</div>
+      <div style="flex:1"><p style="font:600 18px var(--serif)">Ideias para a app</p><p class="small muted">Escreve o que gostavas de ver melhorado</p></div>${icon('next', 18)}
+    </a>
     <div class="section-h"><h2>Guardar e partilhar</h2></div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <p class="hint">Os livros ficam guardados só neste iPhone. Faz de vez em quando uma cópia de segurança (por ex. para o iCloud Drive).</p>

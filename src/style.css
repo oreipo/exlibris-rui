@@ -388,3 +388,10 @@ p { margin: 0; }
 .auto-card { flex-wrap: wrap; }
 .auto-card > div:nth-child(2) { flex: 1 1 200px !important; }
 .auto-card .pill { margin-left: auto; }
+.idea-card { display: flex; flex-direction: column; gap: 14px; }
+.idea-q { font: 600 22px/1.25 var(--serif); }
+.idea-text { width: 100%; border: 0; border-radius: var(--r-m); background: var(--paper); padding: 16px; font-family: var(--sans); color: var(--ink); resize: vertical; min-height: 180px; font-size: 20px !important; line-height: 1.45; }
+.idea-mic { display: flex; gap: 8px; align-items: flex-start; }
+.idea-send { min-height: 58px; font-size: 18px; }
+.idea-link { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
+.idea-text:focus { outline: 2px solid var(--gold); }
