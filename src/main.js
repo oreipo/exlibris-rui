@@ -1,0 +1,86 @@
+import './style.css';
+import { loadAll, loadMeta, onChange, getSettings } from './db.js';
+import { icon } from './ui.js';
+import { renderLibrary, renderBookList } from './views/library.js';
+import { renderBook } from './views/book.js';
+import { renderShelves } from './views/shelves.js';
+import { renderAdd, renderReview, leaveAdd } from './views/add.js';
+import { renderDiscover } from './views/discover.js';
+import { renderOrders } from './views/orders.js';
+import { renderLists, renderSettings, renderSplash } from './views/lists.js';
+
+const app = document.getElementById('app');
+
+const routes = [
+  [/^\/?$/, renderLibrary, 'biblioteca'],
+  [/^\/biblioteca$/, renderLibrary, 'biblioteca'],
+  [/^\/livros\/(\w+)(?:\/(.+))?$/, renderBookList, 'biblioteca'],
+  [/^\/livro\/(\w+)$/, renderBook, null],
+  [/^\/estantes(?:\/(.+))?$/, renderShelves, 'estantes'],
+  [/^\/adicionar$/, renderAdd, null],
+  [/^\/rever$/, renderReview, null],
+  [/^\/descobrir$/, renderDiscover, 'descobrir'],
+  [/^\/listas$/, renderLists, 'listas'],
+  [/^\/encomendas$/, renderOrders, 'listas'],
+  [/^\/definicoes$/, renderSettings, null],
+  [/^\/abertura$/, renderSplash, null],
+];
+
+let current = null;
+
+function tabbar(active) {
+  const t = (id, label, ic) => `<a href="#/${id}" class="tab ${active === id ? 'on' : ''}" ${active === id ? 'aria-current="page"' : ''}>${icon(ic, 24)}<span>${label}</span></a>`;
+  return `<nav class="tabbar" aria-label="Separadores">
+    ${t('biblioteca', 'Biblioteca', 'book')}
+    ${t('estantes', 'Estantes', 'shelves')}
+    <a href="#/adicionar" class="tab cam" aria-label="Adicionar livros"><span class="cam-btn">${icon('camera', 26)}</span></a>
+    ${t('descobrir', 'Descobrir', 'compass')}
+    ${t('listas', 'Listas', 'list')}
+  </nav>`;
+}
+
+export function route() {
+  const path = decodeURIComponent(location.hash.replace(/^#/, '')) || '/';
+  if (!path.startsWith('/adicionar') && !path.startsWith('/rever')) leaveAdd();
+  for (const [re, view, tab] of routes) {
+    const m = path.match(re);
+    if (m) {
+      const same = current?.path === path;
+      current = { path, view, tab, params: m.slice(1) };
+      const scroll = same ? window.scrollY : 0;
+      app.innerHTML = '';
+      const screen = document.createElement('div');
+      app.appendChild(screen);
+      view(screen, ...current.params);
+      if (tab) app.insertAdjacentHTML('beforeend', tabbar(tab));
+      window.scrollTo(0, scroll);
+      return;
+    }
+  }
+  location.hash = '#/biblioteca';
+}
+
+/** Volta a desenhar o ecrã atual (ex.: depois de guardar). */
+export function refresh() {
+  if (!current || current.view.live === false) return;
+  route();
+}
+
+async function start() {
+  await Promise.all([loadAll(), loadMeta()]);
+  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+  window.addEventListener('hashchange', route);
+  let pending = false;
+  onChange(() => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; refresh(); });
+  });
+  if (!getSettings().seenSplash && !location.hash.includes('abertura')) location.hash = '#/abertura';
+  route();
+  if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+start();

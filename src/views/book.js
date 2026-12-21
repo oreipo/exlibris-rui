@@ -1,0 +1,267 @@
+import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettings, newId } from '../db.js';
+import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate } from '../ui.js';
+import { spineColor } from '../books.js';
+import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
+import { hasAI } from '../ai.js';
+import { orderSheet } from './orders.js';
+
+export function renderBook(el, id) {
+  const b = getBook(id);
+  if (!b) { el.className = 'screen'; el.innerHTML = '<p>Este livro já não existe.</p><a class="btn" href="#/biblioteca">Voltar</a>'; return; }
+  const bg = b.color || spineColor(b.title);
+  const st = b.status || 'porler';
+  const themeCounts = new Map(allThemes());
+  const maxTheme = Math.max(1, ...[...(b.themes || [])].map((t) => themeCounts.get(t) || 1));
+  const enr = enrichStatus(b.id);
+  const meta = [b.genre, b.year, b.pages && `${b.pages} páginas`, b.publisher].filter(Boolean).join(' · ');
+
+  el.className = 'screen';
+  el.innerHTML = `
+    <div class="hero" style="background:${bg}">
+      <button class="icon-btn" aria-label="Voltar" data-back>${icon('back')}</button>
+      <div style="display:flex;gap:8px">
+        <button class="icon-btn" aria-label="${b.fav ? 'Tirar dos favoritos' : 'Marcar como favorito'}" aria-pressed="${!!b.fav}" data-fav style="color:${b.fav ? '#F2C46B' : '#fff'}">${b.fav ? icon('star', 20) : icon('star', 20, 'fill="none"')}</button>
+        <button class="icon-btn" aria-label="Mais opções" data-more>${icon('dots', 20)}</button>
+      </div>
+      <div class="big-cover" style="background:${bg};filter:brightness(.85)">
+        ${b.cover ? `<img src="${esc(b.cover.replace('zoom=1', 'zoom=2'))}" alt="Capa de ${esc(b.title)}" onerror="this.remove()">` : ''}
+        <span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.authors || [])[0] || '')}</span>
+      </div>
+    </div>
+    <div class="book-head">
+      ${b.wish ? '<p class="eyebrow">Lista de desejos</p>' : ''}
+      <h1>${esc(b.title)}</h1>
+      ${b.subtitle ? `<p class="small muted">${esc(b.subtitle)}</p>` : ''}
+      <p style="font-weight:500">${(b.authors || []).map((a) => `<a href="#/livros/autor/${encodeURIComponent(a)}" style="text-decoration:none">${esc(a)}</a>`).join(', ') || 'Autor desconhecido'}</p>
+      ${meta ? `<p class="small muted">${esc(meta)}</p>` : ''}
+    </div>
+
+    ${b.wish ? `
+      ${b.order && b.order.status !== 'chegou' ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none;background:#FBF1DC;border-color:#EEDDB6">
+        <div class="loc-ico" style="background:#C98A1B;color:#1B2440">${icon('gift')}</div>
+        <div style="flex:1"><p class="xs muted">Encomenda${b.order.store ? ' · ' + esc(b.order.store) : ''}</p><p style="font-weight:600">${b.order.status === 'caminho' ? 'A caminho' : 'Encomendado'}</p>${b.order.tracking ? `<p class="xs muted">${esc(b.order.tracking)}</p>` : ''}</div>${icon('next', 18)}</a>`
+      : `<button class="btn light block" data-order>${icon('gift', 20)} Encomendar</button>`}
+      <button class="btn gold block" data-bought>${icon('check', 20)} Já o tenho: passar para a biblioteca</button>
+    ` : `
+    <div class="seg" role="group" aria-label="Estado de leitura">
+      ${['porler', 'aler', 'lido'].map((s) => `<button data-st="${s}" class="${st === s ? 'on' : ''}" aria-pressed="${st === s}">${{ porler: 'Por ler', aler: 'A ler', lido: 'Lido' }[s]}</button>`).join('')}
+    </div>
+    ${st === 'aler' && b.pages ? `
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div class="section-h"><span class="small muted">Vou na página</span><span class="small muted">${Math.round(((b.page || 0) / b.pages) * 100)}%</span></div>
+        <div class="row" style="align-items:center"><input type="range" min="0" max="${b.pages}" value="${b.page || 0}" data-page style="flex:4;accent-color:#C98A1B"><input type="number" inputmode="numeric" min="0" max="${b.pages}" value="${b.page || 0}" data-page-n style="flex:1;min-height:40px;border:1px solid #DCD5C6;border-radius:10px;padding:0 8px;font-size:16px"></div>
+      </div>` : ''}
+
+    <div class="card loc-card">
+      <div class="loc-ico">${icon('pin')}</div>
+      <div style="flex:1;min-width:0">
+        <p class="xs muted">Onde está</p>
+        <p style="font-weight:600">${esc(locText(b.loc, { short: true }))}</p>
+        ${b.loc?.pos ? `<p class="xs muted">${b.loc.pos}.º a contar da esquerda</p>` : ''}
+      </div>
+      ${b.loc?.room ? `<a class="pill" href="#/estantes/${b.id}">Ver</a>` : ''}
+      <button class="pill" data-loc>${b.loc?.room ? 'Mudar' : 'Definir'}</button>
+    </div>
+
+    ${b.loan?.to ? `
+    <div class="card" style="display:flex;align-items:center;gap:14px;background:#FBF1DC;border-color:#EEDDB6">
+      <div class="loc-ico" style="background:#C98A1B;color:#1B2440">${icon('hand')}</div>
+      <div style="flex:1"><p class="xs muted">Emprestado</p><p style="font-weight:600">${esc(b.loan.to)}</p><p class="xs muted">desde ${fmtDate(b.loan.date)}</p></div>
+      <button class="pill" data-return>Devolvido</button>
+    </div>` : ''}
+    `}
+
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="section-h">
+        <h2 style="font-size:19px">Resumo</h2>
+        ${b.summarySource === 'ia' ? `<span class="ai-badge">${icon('spark', 14)} Gerado por IA</span>` : b.summarySource === 'editora' ? '<span class="ai-badge" style="background:#EFE9DC;color:#5B6170">Da editora</span>' : ''}
+      </div>
+      ${b.summary ? `<p class="summary">${esc(b.summary).replace(/\n+/g, '<br><br>')}</p>`
+        : enr === 'a tratar' ? '<div style="display:flex;gap:10px;align-items:center"><span class="spinner"></span><span class="muted small">A preparar o resumo…</span></div>'
+        : enr?.startsWith('erro') ? `<p class="hint">Não foi possível gerar o resumo: ${esc(enr.slice(6))}</p>`
+        : `<p class="hint">Ainda sem resumo.</p>`}
+      ${(!b.summary || (hasAI() && b.summarySource !== 'ia')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
+    </div>
+
+    ${(b.keywords || []).length ? `
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <h2 style="font-size:19px">Palavras-chave</h2>
+      <div class="wrap-chips">${b.keywords.map((k) => `<a class="tag" style="text-decoration:none" href="#/livros/palavra/${encodeURIComponent(k)}">${esc(k)}</a>`).join('')}</div>
+    </div>` : ''}
+
+    ${(b.themes || []).length ? `
+    <div class="card" style="display:flex;flex-direction:column;gap:4px">
+      <h2 style="font-size:19px;margin-bottom:4px">Temas</h2>
+      <p class="xs muted" style="margin-bottom:4px">Toca num tema para ver os outros livros da biblioteca com ele.</p>
+      ${b.themes.map((t) => {
+        const n = themeCounts.get(t) || 1;
+        return `<a class="theme-row" href="#/livros/tema/${encodeURIComponent(t)}" style="text-decoration:none">
+          <span style="width:46%;font-weight:600;font-size:14px">${esc(t)}</span>
+          <span class="bar"><i style="width:${Math.round((n / maxTheme) * 100)}%"></i></span>
+          <span class="xs muted" style="width:62px;text-align:right">${n} ${n === 1 ? 'livro' : 'livros'}</span>
+        </a>`;
+      }).join('')}
+    </div>` : ''}
+
+    <div class="card field">
+      <label for="notes" style="font:600 19px var(--serif);color:var(--ink)">Notas</label>
+      <textarea id="notes" placeholder="Uma citação, de quem foi oferta, o que achou…">${esc(b.notes || '')}</textarea>
+    </div>
+
+    ${b.isbn ? `<p class="xs muted" style="text-align:center">ISBN ${esc(b.isbn)} · adicionado a ${fmtDate(b.addedAt)}</p>` : ''}
+  `;
+
+  const save = async (patch, msg) => { Object.assign(b, patch); await saveBook(b); if (msg) toast(msg); };
+
+  el.querySelector('[data-back]').onclick = () => (history.length > 1 ? history.back() : (location.hash = '#/biblioteca'));
+  el.querySelector('[data-fav]').onclick = () => save({ fav: !b.fav }, b.fav ? 'Tirado dos favoritos' : 'Nos favoritos');
+  el.querySelectorAll('[data-st]').forEach((x) => x.onclick = () => save({ status: x.dataset.st, ...(x.dataset.st === 'lido' ? { readAt: Date.now() } : {}) }));
+  const pr = el.querySelector('[data-page]'), pn = el.querySelector('[data-page-n]');
+  if (pr) {
+    pr.oninput = () => { pn.value = pr.value; };
+    pr.onchange = () => save({ page: +pr.value });
+    pn.onchange = () => save({ page: Math.max(0, Math.min(b.pages, +pn.value || 0)) });
+  }
+  el.querySelector('[data-loc]')?.addEventListener('click', async () => {
+    const loc = await pickLocation(b.loc, { withPos: true });
+    if (loc) save({ loc }, 'Sítio guardado');
+  });
+  el.querySelector('[data-return]')?.addEventListener('click', () => save({ loan: null, loanHistory: [...(b.loanHistory || []), { ...b.loan, back: Date.now() }] }, 'Devolvido. Bem-vindo a casa!'));
+  el.querySelector('[data-enrich]')?.addEventListener('click', () => { queueEnrich([b.id], { force: true }); setTimeout(() => location.hash === `#/livro/${b.id}` && renderBook(el, id), 50); });
+  el.querySelector('#notes').addEventListener('change', (e) => save({ notes: e.target.value }, 'Notas guardadas'));
+  el.querySelector('[data-bought]')?.addEventListener('click', async () => {
+    const loc = await pickLocation(null, { title: 'Onde vai ficar?' });
+    if (loc === null) return;
+    await save({ wish: false, loc: loc.room ? loc : null, addedAt: Date.now(), ...(b.order ? { order: { ...b.order, status: 'chegou', arrivedAt: Date.now() } } : {}) }, 'Na biblioteca!');
+    queueEnrich([b.id]);
+  });
+  el.querySelector('[data-order]')?.addEventListener('click', () => orderSheet(b));
+  el.querySelector('[data-more]').onclick = () => moreSheet(b);
+}
+
+function moreSheet(b) {
+  sheet(`
+    <h2 class="title-l">${esc(b.title)}</h2>
+    ${!b.wish && !b.loan?.to ? `<button class="btn light block" data-a="lend">${icon('hand', 20)} Emprestar…</button>` : ''}
+    <button class="btn light block" data-a="edit">${icon('pen', 20)} Corrigir dados</button>
+    <button class="btn light block" data-a="enrich">${icon('refresh', 20)} Refazer resumo e temas</button>
+    <button class="btn danger block" data-a="del">${icon('trash', 20)} Apagar livro</button>
+  `, (el, close) => {
+    el.querySelectorAll('[data-a]').forEach((x) => x.onclick = async () => {
+      close();
+      const a = x.dataset.a;
+      if (a === 'lend') lendSheet(b);
+      if (a === 'edit') editSheet(b);
+      if (a === 'enrich') { queueEnrich([b.id], { force: true }); toast('A refazer…'); }
+      if (a === 'del' && await confirmSheet('Apagar este livro?', `"${b.title}" sai da biblioteca. Não dá para desfazer.`, 'Apagar', true)) {
+        await deleteBook(b.id);
+        toast('Livro apagado');
+        location.hash = '#/biblioteca';
+      }
+    });
+  });
+}
+
+function lendSheet(b) {
+  const known = [...new Set(library().flatMap((x) => [x.loan?.to, ...(x.loanHistory || []).map((h) => h.to)]).filter(Boolean))];
+  sheet(`
+    <h2 class="title-l">Emprestar</h2>
+    <div class="field"><label for="to">A quem?</label><input id="to" list="people" placeholder="Nome" autocomplete="off">
+    <datalist id="people">${known.map((p) => `<option value="${esc(p)}">`).join('')}</datalist></div>
+    <button class="btn block" data-ok>Guardar empréstimo</button>
+  `, (el, close) => {
+    const inp = el.querySelector('#to');
+    setTimeout(() => inp.focus(), 100);
+    el.querySelector('[data-ok]').onclick = async () => {
+      const to = inp.value.trim();
+      if (!to) return inp.focus();
+      b.loan = { to, date: Date.now() };
+      await saveBook(b);
+      close();
+      toast(`Emprestado a ${to}`);
+    };
+  });
+}
+
+function editSheet(b) {
+  sheet(`
+    <h2 class="title-l">Corrigir dados</h2>
+    <div class="field"><label for="e-t">Título</label><input id="e-t" value="${esc(b.title)}"></div>
+    <div class="field"><label for="e-a">Autor(es), separados por vírgula</label><input id="e-a" value="${esc(authorLine(b))}"></div>
+    <div class="row">
+      <div class="field"><label for="e-y">Ano</label><input id="e-y" inputmode="numeric" value="${esc(b.year || '')}"></div>
+      <div class="field"><label for="e-p">Páginas</label><input id="e-p" inputmode="numeric" value="${esc(b.pages || '')}"></div>
+    </div>
+    <div class="field"><label for="e-e">Editora</label><input id="e-e" value="${esc(b.publisher || '')}"></div>
+    <div class="field"><label for="e-c">Endereço da capa (opcional)</label><input id="e-c" value="${esc(b.cover || '')}"></div>
+    <button class="btn block" data-ok>Guardar</button>
+  `, (el, close) => {
+    el.querySelector('[data-ok]').onclick = async () => {
+      const v = (id) => el.querySelector(id).value.trim();
+      Object.assign(b, {
+        title: v('#e-t') || b.title,
+        authors: v('#e-a').split(',').map((s) => s.trim()).filter(Boolean),
+        year: v('#e-y'), pages: +v('#e-p') || null, publisher: v('#e-e'), cover: v('#e-c'),
+      });
+      await saveBook(b);
+      close();
+      toast('Guardado');
+    };
+  });
+}
+
+/** Escolher divisão › estante › prateleira (e opcionalmente a posição). Devolve loc ou null. */
+export function pickLocation(current, { withPos = false, title = 'Onde está?' } = {}) {
+  return new Promise((resolve) => {
+    let done = false;
+    const house = getHouse();
+    let loc = { room: current?.room || house.rooms[0]?.id, case: current?.case, shelf: current?.shelf || 1, pos: current?.pos || '' };
+    const draw = (el, close) => {
+      const room = house.rooms.find((r) => r.id === loc.room) || house.rooms[0];
+      if (room && !room.cases.find((c) => c.id === loc.case)) loc.case = room.cases[0]?.id;
+      const bc = room?.cases.find((c) => c.id === loc.case);
+      if (bc && loc.shelf > bc.shelves) loc.shelf = 1;
+      el.innerHTML = `<span class="grip"></span>
+        <h2 class="title-l">${esc(title)}</h2>
+        <div class="field"><span class="lbl">Divisão</span>
+          <div class="wrap-chips">${house.rooms.map((r) => `<button class="pill ${r.id === room?.id ? 'on' : ''}" data-room="${r.id}">${esc(r.name)}</button>`).join('')}
+          <button class="pill" data-newroom>${icon('plus', 16)} Nova</button></div></div>
+        ${room ? `<div class="field"><span class="lbl">Estante</span>
+          <div class="wrap-chips">${room.cases.map((c) => `<button class="pill ${c.id === bc?.id ? 'on' : ''}" data-case="${c.id}">${esc(c.name)}</button>`).join('')}
+          <button class="pill" data-newcase>${icon('plus', 16)} Nova</button></div></div>` : ''}
+        ${bc ? `<div class="field"><span class="lbl">Prateleira (de cima para baixo)</span>
+          <div class="wrap-chips">${Array.from({ length: bc.shelves }, (_, i) => i + 1).map((n) => `<button class="pill ${n === +loc.shelf ? 'gold-on' : ''}" data-shelf="${n}" style="min-width:44px;justify-content:center">${n}</button>`).join('')}</div></div>` : ''}
+        ${withPos ? `<div class="field"><label for="pos">Posição na prateleira, a contar da esquerda (opcional)</label><input id="pos" type="number" inputmode="numeric" min="1" value="${esc(loc.pos)}"></div>` : ''}
+        <div class="row"><button class="btn light" data-clear>Sem sítio</button><button class="btn" data-ok ${bc ? '' : 'disabled'}>Guardar</button></div>`;
+      el.querySelectorAll('[data-room]').forEach((x) => x.onclick = () => { loc.room = x.dataset.room; loc.case = null; draw(el, close); });
+      el.querySelectorAll('[data-case]').forEach((x) => x.onclick = () => { loc.case = x.dataset.case; draw(el, close); });
+      el.querySelectorAll('[data-shelf]').forEach((x) => x.onclick = () => { loc.shelf = +x.dataset.shelf; draw(el, close); });
+      el.querySelector('[data-newroom]').onclick = async () => {
+        const name = prompt('Nome da divisão (ex.: Escritório, Quarto, Sótão)');
+        if (!name?.trim()) return;
+        const r = { id: newId(), name: name.trim(), cases: [{ id: newId(), name: 'Estante 1', note: '', shelves: 5 }] };
+        house.rooms.push(r); await saveHouse(house);
+        loc.room = r.id; loc.case = r.cases[0].id; draw(el, close);
+      };
+      el.querySelector('[data-newcase]')?.addEventListener('click', async () => {
+        const n = prompt('Quantas prateleiras tem esta estante?', '5');
+        if (!n) return;
+        const c = { id: newId(), name: `Estante ${room.cases.length + 1}`, note: '', shelves: Math.max(1, Math.min(20, +n || 5)) };
+        room.cases.push(c); await saveHouse(house);
+        loc.case = c.id; draw(el, close);
+      });
+      el.querySelector('[data-clear]').onclick = () => { done = true; close(); resolve({}); };
+      el.querySelector('[data-ok]').onclick = async () => {
+        if (withPos) loc.pos = +el.querySelector('#pos').value || '';
+        done = true; close();
+        await saveSettings({ lastLoc: { room: loc.room, case: loc.case, shelf: loc.shelf } });
+        resolve({ ...loc });
+      };
+    };
+    const closeSheet = sheet('', (el, close) => draw(el, close));
+    // Fechar tocando fora: devolve null
+    const backdrop = document.querySelector('#sheet-root .sheet-backdrop:last-child');
+    backdrop?.addEventListener('click', (e) => { if (e.target === backdrop && !done) resolve(null); });
+    void closeSheet;
+  });
+}

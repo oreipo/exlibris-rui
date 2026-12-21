@@ -1,0 +1,137 @@
+import { library, wishlist, getSettings, saveSettings, exportBackup, importBackup, allBooks } from '../db.js';
+import { esc, icon, toast, download, locText, statusLabel, confirmSheet, authorLine } from '../ui.js';
+import { orders } from './orders.js';
+import { queueEnrich, needsEnrich, queueLength } from '../enrich.js';
+import { hasAI } from '../ai.js';
+
+export function renderLists(el) {
+  const lib = library();
+  const c = (f) => lib.filter(f).length;
+  const items = [
+    ['emprestados', 'Emprestados', 'hand', c((b) => b.loan?.to), 'A quem e desde quando'],
+    ['encomendas', 'Encomendas', 'gift', orders().length, 'Seguir envios até chegarem'],
+    ['desejos', 'Lista de desejos', 'heart', wishlist().filter((b) => !b.order || b.order.status === 'chegou').length, 'Livros que quer ler'],
+    ['aler', 'A ler', 'book', c((b) => b.status === 'aler'), ''],
+    ['porler', 'Por ler', 'book', c((b) => (b.status || 'porler') === 'porler'), ''],
+    ['lido', 'Lidos', 'check', c((b) => b.status === 'lido'), ''],
+    ['favoritos', 'Favoritos', 'star', c((b) => b.fav), ''],
+    ['semsitio', 'Sem sítio', 'pin', c((b) => !b.loc?.room), 'Livros sem estante definida'],
+  ];
+  el.className = 'screen';
+  el.innerHTML = `
+    <div class="topbar"><h1 class="title-xl">Listas</h1>
+      <a href="#/definicoes" class="icon-btn" aria-label="Definições">${icon('gear', 20)}</a></div>
+    <div class="card flush">
+      ${items.map(([id, label, ic, n, sub]) => `
+        <a class="book-row" href="${id === 'encomendas' ? '#/encomendas' : `#/livros/${id}`}" style="padding:14px">
+          <div class="loc-ico" style="width:40px;height:40px;border-radius:12px;${ic === 'star' ? 'color:#F2C46B' : ''}">${icon(ic, 20)}</div>
+          <div class="grow"><span class="t">${label}</span>${sub ? `<span class="m">${sub}</span>` : ''}</div>
+          <span style="font:600 18px var(--serif)">${n}</span>${icon('next', 18, 'style="color:#9AA0AD"')}
+        </a>`).join('')}
+    </div>
+    <div class="section-h"><h2>Guardar e partilhar</h2></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <p class="hint">Os livros ficam guardados só neste iPhone. Faz de vez em quando uma cópia de segurança (por ex. para o iCloud Drive).</p>
+      <button class="btn light block" data-backup>${icon('download', 20)} Cópia de segurança</button>
+      <button class="btn light block" data-csv>${icon('list', 20)} Exportar lista (Excel)</button>
+      <label class="btn light block" style="position:relative">${icon('upload', 20)} Repor de uma cópia<input type="file" accept="application/json,.json" data-restore style="position:absolute;inset:0;opacity:0"></label>
+    </div>
+  `;
+  el.querySelector('[data-backup]').onclick = () => {
+    const d = new Date().toISOString().slice(0, 10);
+    download(`biblioteca-rui-${d}.json`, JSON.stringify(exportBackup()));
+    saveSettings({ lastBackup: Date.now() });
+  };
+  el.querySelector('[data-csv]').onclick = () => {
+    const rows = [['Título', 'Autor', 'Ano', 'Editora', 'ISBN', 'Onde está', 'Estado', 'Favorito', 'Emprestado a', 'Temas', 'Palavras-chave']];
+    for (const b of library()) rows.push([b.title, authorLine(b), b.year, b.publisher, b.isbn, locText(b.loc), statusLabel(b.status), b.fav ? 'Sim' : '', b.loan?.to || '', (b.themes || []).join('; '), (b.keywords || []).join('; ')]);
+    const csv = '\ufeff' + rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    download(`biblioteca-rui-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv');
+  };
+  el.querySelector('[data-restore]').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const replace = allBooks().length ? await confirmSheet('Repor cópia', `A cópia tem ${data.books?.length || 0} livros. Queres substituir os ${allBooks().length} que estão agora na app? Se disseres que não, são juntados.`, 'Substituir') : true;
+      const n = await importBackup(data, { replace });
+      toast(`${n} livros repostos`);
+    } catch (err) {
+      toast(err.message, 4000);
+    }
+  };
+}
+
+export function renderSettings(el) {
+  const s = getSettings();
+  const missing = library().filter(needsEnrich).length;
+  el.className = 'screen no-tabs';
+  el.innerHTML = `
+    <div class="topbar" style="justify-content:flex-start">
+      <button class="icon-btn plain" aria-label="Voltar" onclick="history.back()">${icon('back')}</button>
+      <h1 class="title-l">Definições</h1>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="font-size:19px">Inteligência artificial</h2>
+      <p class="hint">A IA lê as lombadas nas fotos, escreve os resumos e temas, sugere livros e lê os emails das encomendas. Usa uma chave da Anthropic (Claude), que fica guardada só neste iPhone.</p>
+      <div class="field"><label for="key">Chave da API</label><input id="key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(s.apiKey)}"></div>
+      <div class="field"><label for="model">Modelo</label>
+        <select id="model">
+          <option value="claude-opus-5-5" ${s.model === 'claude-opus-5-5' ? 'selected' : ''}>Claude Opus 5.5 (melhor leitura)</option>
+          <option value="claude-sonnet-5-5" ${s.model === 'claude-sonnet-5-5' ? 'selected' : ''}>Claude Sonnet 5.5 (mais barato)</option>
+          <option value="claude-haiku-5-5" ${s.model === 'claude-haiku-5-5' ? 'selected' : ''}>Claude Haiku 5.5 (o mais barato)</option>
+        </select></div>
+      <div class="field"><label for="gkey">Chave do Google Books (opcional, só se as pesquisas falharem muito)</label><input id="gkey" type="password" autocomplete="off" value="${esc(s.googleKey || '')}"></div>
+      <button class="btn block" data-savekey>Guardar</button>
+      ${hasAI() && missing ? `<button class="btn light block" data-all>${icon('spark', 18)} Fazer resumos dos ${missing} livros que faltam</button>` : ''}
+      ${queueLength() ? `<p class="small muted">${queueLength()} livros na fila…</p>` : ''}
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="font-size:19px">Abertura</h2>
+      <div class="field"><label for="nm">Nome</label><input id="nm" value="${esc(s.name)}"></div>
+      <div class="field"><label for="ded">Dedicatória</label><textarea id="ded">${esc(s.dedication)}</textarea></div>
+      <div class="field"><label for="fr">De</label><input id="fr" value="${esc(s.from)}"></div>
+      <div class="row"><a class="btn light" href="#/abertura">Ver abertura</a><button class="btn" data-savep>Guardar</button></div>
+    </div>
+    <p class="xs muted" style="text-align:center">${library().length} livros · ${s.lastBackup ? `última cópia a ${new Date(s.lastBackup).toLocaleDateString('pt-PT')}` : 'ainda sem cópia de segurança'}</p>
+  `;
+  el.querySelector('[data-savekey]').onclick = async () => {
+    await saveSettings({ apiKey: el.querySelector('#key').value.trim(), model: el.querySelector('#model').value, googleKey: el.querySelector('#gkey').value.trim() });
+    toast('Guardado');
+    renderSettings(el);
+  };
+  el.querySelector('[data-all]')?.addEventListener('click', () => {
+    queueEnrich(library().filter(needsEnrich).map((b) => b.id));
+    toast('A tratar dos resumos em segundo plano');
+    renderSettings(el);
+  });
+  el.querySelector('[data-savep]').onclick = async () => {
+    await saveSettings({ name: el.querySelector('#nm').value.trim() || 'Rui', dedication: el.querySelector('#ded').value.trim(), from: el.querySelector('#fr').value.trim() });
+    toast('Guardado');
+  };
+}
+renderSettings.live = false;
+
+export function renderSplash(el) {
+  const s = getSettings();
+  const bars = [[10, 150, 22], [34, 120, 16], [52, 170, 28], [82, 135, 18], [102, 185, 24], [128, 110, 14], [144, 160, 30], [176, 130, 20], [198, 175, 18], [218, 115, 26], [246, 155, 16], [264, 125, 24], [290, 180, 20], [312, 140, 28], [342, 165, 18], [362, 125, 22]];
+  el.className = '';
+  el.innerHTML = `
+    <div class="splash">
+      <svg class="books-bg" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#1F2847">${bars.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${300 - y}"/>`).join('')}</g></svg>
+      <div class="rise">
+        <svg width="56" height="40" viewBox="0 0 56 40" fill="none" stroke="#F2C46B" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M28 8C21 3 11 3 4 6v28c7-3 17-3 24 2 7-5 17-5 24-2V6c-7-3-17-3-24 2z"/><path d="M28 8v28"/></svg>
+        <p class="ex">Ex libris</p>
+        <h1>${esc(s.name)}</h1>
+        <p class="sub">Biblioteca de casa</p>
+      </div>
+      <p class="ded">${esc(s.dedication)}</p>
+      <p class="from">Feliz Natal ${new Date().getFullYear() >= 2027 ? '2026' : new Date().getFullYear()} · ${esc(s.from)}</p>
+      <button class="btn gold" data-enter>Entrar na biblioteca ${icon('move', 18)}</button>
+    </div>`;
+  el.querySelector('[data-enter]').onclick = async () => {
+    await saveSettings({ seenSplash: true });
+    location.hash = '#/biblioteca';
+  };
+}
+renderSplash.live = false;

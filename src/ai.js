@@ -1,0 +1,221 @@
+// IA (Claude): ler lombadas, resumos/temas e sugestões. A chave fica só neste aparelho.
+import Anthropic from '@anthropic-ai/sdk';
+import { betaJSONSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/beta/json-schema';
+import { getSettings } from './db.js';
+
+export function hasAI() { return !!getSettings()?.apiKey; }
+
+function client() {
+  const { apiKey } = getSettings();
+  if (!apiKey) throw new Error('Falta a chave da IA. Vai a Listas › Definições.');
+  return new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+}
+
+async function ask({ content, schema, effort = 'low', maxTokens = 16000, system }) {
+  const { model } = getSettings();
+  let res;
+  try {
+    res = await client().beta.messages.parse({
+      model: model || 'claude-opus-5-5',
+      max_tokens: maxTokens,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system,
+      output_config: { effort, format: betaJSONSchemaOutputFormat(schema) },
+      messages: [{ role: 'user', content }],
+    });
+  } catch (e) {
+    throw new Error(friendlyError(e));
+  }
+  if (res.stop_reason === 'refusal') throw new Error('A IA não conseguiu tratar este pedido.');
+  if (res.stop_reason === 'max_tokens') throw new Error('A resposta da IA ficou cortada. Tenta com menos livros por foto.');
+  if (!res.parsed_output) throw new Error('A IA respondeu num formato inesperado.');
+  return res.parsed_output;
+}
+
+function friendlyError(e) {
+  if (e instanceof Anthropic.AuthenticationError) return 'A chave da IA não é válida. Confirma-a nas Definições.';
+  if (e instanceof Anthropic.PermissionDeniedError) return 'A chave da IA não tem permissão para este modelo.';
+  if (e instanceof Anthropic.RateLimitError) return 'Muitos pedidos seguidos. Espera um minuto e tenta outra vez.';
+  if (e instanceof Anthropic.APIConnectionError) return 'Sem ligação à internet.';
+  if (e instanceof Anthropic.APIError) return `Erro da IA (${e.status ?? '?'}): ${e.message}`;
+  return e?.message || 'Erro desconhecido.';
+}
+
+const SYSTEM = 'És o bibliotecário pessoal de um leitor português. Escreves sempre em português de Portugal (nunca do Brasil): "facto", "equipa", "ecrã", "autocarro".';
+
+// ---------- 1. Ler lombadas ----------
+const SPINES_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['books'],
+  properties: {
+    books: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['position', 'title', 'author', 'confidence', 'alternatives'],
+        properties: {
+          position: { type: 'integer', description: 'Ordem na prateleira, da esquerda para a direita, a começar em 1' },
+          title: { type: 'string' },
+          author: { type: 'string', description: 'Vazio se não se vê' },
+          confidence: { type: 'string', enum: ['alta', 'baixa'] },
+          alternatives: {
+            type: 'array',
+            description: 'Só se confidence for baixa: até 3 leituras alternativas plausíveis',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['title', 'author'],
+              properties: { title: { type: 'string' }, author: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+export async function readSpines(imageB64, mediaType = 'image/jpeg') {
+  const out = await ask({
+    system: SYSTEM,
+    effort: 'medium',
+    schema: SPINES_SCHEMA,
+    content: [
+      { type: 'image', source: { type: 'base64', media_type: mediaType, data: imageB64 } },
+      {
+        type: 'text',
+        text:
+          'Esta foto mostra lombadas de livros numa prateleira. Identifica cada livro, da esquerda para a direita. ' +
+          'Lê o título e o autor tal como estão escritos (muitos livros são portugueses). Usa o teu conhecimento para completar ' +
+          'títulos cortados ou abreviados, mas marca confidence "baixa" e dá alternativas quando não tiveres a certeza. ' +
+          'Ignora objetos que não sejam livros. Se não houver livros, devolve uma lista vazia.',
+      },
+    ],
+  });
+  return out.books.sort((a, b) => a.position - b.position);
+}
+
+// ---------- 2. Resumo, palavras-chave e temas ----------
+const ENRICH_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['summary', 'keywords', 'themes', 'genre'],
+  properties: {
+    summary: { type: 'string', description: 'Resumo sem spoilers, 90 a 140 palavras, PT-PT' },
+    keywords: { type: 'array', items: { type: 'string' }, description: '6 a 8 palavras-chave curtas (pessoas, lugares, épocas, conceitos)' },
+    themes: { type: 'array', items: { type: 'string' }, description: '3 a 5 temas, cada um com 1 a 4 palavras' },
+    genre: { type: 'string', description: 'Género principal numa ou duas palavras' },
+  },
+};
+
+export async function enrich(book, existingThemes = []) {
+  const info = [
+    `Título: ${book.title}`,
+    book.authors?.length && `Autor: ${book.authors.join(', ')}`,
+    book.year && `Ano: ${book.year}`,
+    book.description && `Descrição da editora: ${book.description.slice(0, 2500)}`,
+    book.subjects?.length && `Categorias: ${book.subjects.join(', ')}`,
+  ].filter(Boolean).join('\n');
+  const reuse = existingThemes.length
+    ? `\n\nTemas já usados noutros livros desta biblioteca (reutiliza o mesmo nome quando o tema for o mesmo, para os livros se ligarem): ${existingThemes.slice(0, 60).join('; ')}`
+    : '';
+  return ask({
+    system: SYSTEM,
+    effort: 'low',
+    schema: ENRICH_SCHEMA,
+    maxTokens: 4000,
+    content: [{
+      type: 'text',
+      text: `Faz a ficha deste livro para a biblioteca de casa. Se não conheceres o livro, baseia-te só na informação dada e não inventes factos.\n\n${info}${reuse}`,
+    }],
+  });
+}
+
+// ---------- 3. Sugestões de livros novos ----------
+const SUGGEST_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['pick', 'suggestions'],
+  properties: {
+    pick: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['title', 'author', 'why'],
+      properties: { title: { type: 'string' }, author: { type: 'string' }, why: { type: 'string', description: 'Duas frases: porque vai gostar, ligando a livros que já tem' } },
+    },
+    suggestions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['title', 'author', 'why', 'theme'],
+        properties: {
+          title: { type: 'string' },
+          author: { type: 'string' },
+          why: { type: 'string', description: 'Uma frase curta' },
+          theme: { type: 'string' },
+        },
+      },
+    },
+  },
+};
+
+export async function suggest({ profile, theme, exclude }) {
+  return ask({
+    system: SYSTEM,
+    effort: 'medium',
+    schema: SUGGEST_SCHEMA,
+    maxTokens: 8000,
+    content: [{
+      type: 'text',
+      text:
+        `Com base nesta biblioteca, sugere livros que o leitor ainda NÃO tem. Prefere livros disponíveis em português. ` +
+        `Dá uma "sugestão do dia" e mais 8 sugestões${theme ? `, todas ligadas ao tema "${theme}"` : ' variadas'}.\n\n` +
+        `Perfil da biblioteca:\n${profile}\n\nNão sugiras nenhum destes (já os tem ou já foram sugeridos):\n${exclude.slice(0, 400).join('\n')}`,
+    }],
+  });
+}
+
+// ---------- 4. Ler email de encomenda ----------
+const ORDER_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['books', 'store', 'orderNumber', 'trackingNumber', 'carrier', 'eta', 'shipped'],
+  properties: {
+    books: {
+      type: 'array',
+      description: 'Só livros (ignora portes, sacos, outros artigos)',
+      items: { type: 'object', additionalProperties: false, required: ['title', 'author'], properties: { title: { type: 'string' }, author: { type: 'string' } } },
+    },
+    store: { type: 'string', description: 'Nome da loja, vazio se não se sabe' },
+    orderNumber: { type: 'string' },
+    trackingNumber: { type: 'string', description: 'Número de seguimento do envio, vazio se ainda não há' },
+    carrier: { type: 'string', description: 'Transportadora (CTT, DPD, GLS, UPS…), vazio se não se sabe' },
+    eta: { type: 'string', description: 'Data prevista de entrega em AAAA-MM-DD, vazio se não há' },
+    shipped: { type: 'boolean', description: 'true se o email diz que já foi enviado' },
+  },
+};
+
+export async function extractOrder({ text, image }) {
+  const content = [];
+  if (image) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } });
+  content.push({
+    type: 'text',
+    text: `Hoje é ${new Date().toISOString().slice(0, 10)}. Isto é um email de uma loja sobre uma encomenda. Extrai os livros encomendados e os dados do envio. Não inventes: deixa vazio o que não estiver no email.${text ? `\n\n<email>\n${text.slice(0, 20000)}\n</email>` : ''}`,
+  });
+  return ask({ system: SYSTEM, effort: 'low', schema: ORDER_SCHEMA, maxTokens: 4000, content });
+}
+
+// ---------- Utilitário: reduzir fotos antes de enviar ----------
+export async function fileToJpegB64(file, maxSide = 1800) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  const url = canvas.toDataURL('image/jpeg', 0.85);
+  return { b64: url.split(',')[1], url };
+}

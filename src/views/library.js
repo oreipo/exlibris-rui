@@ -1,0 +1,179 @@
+import { library, wishlist, getSettings } from '../db.js';
+import { orders } from './orders.js';
+import { esc, icon, cover, authorLine, locText, greeting, norm, statusLabel } from '../ui.js';
+
+let filter = 'todos';
+let query = '';
+let sort = 'recentes';
+
+const FILTERS = [
+  ['todos', 'Todos'],
+  ['porler', 'Por ler'],
+  ['lido', 'Lidos'],
+  ['emprestados', 'Emprestados'],
+  ['favoritos', 'Favoritos'],
+];
+
+export function matches(b, q) {
+  if (!q) return true;
+  const hay = norm([b.title, b.subtitle, ...(b.authors || []), ...(b.themes || []), ...(b.keywords || []), b.genre, b.isbn, locText(b.loc), b.loan?.to, b.notes].join(' '));
+  return norm(q).split(/\s+/).every((w) => hay.includes(w));
+}
+
+function applyFilter(list, f) {
+  switch (f) {
+    case 'porler': return list.filter((b) => (b.status || 'porler') === 'porler');
+    case 'lido': return list.filter((b) => b.status === 'lido');
+    case 'aler': return list.filter((b) => b.status === 'aler');
+    case 'emprestados': return list.filter((b) => b.loan?.to);
+    case 'favoritos': return list.filter((b) => b.fav);
+    default: return list;
+  }
+}
+
+function sorted(list) {
+  const by = {
+    recentes: (a, b) => (b.addedAt || 0) - (a.addedAt || 0),
+    titulo: (a, b) => a.title.localeCompare(b.title, 'pt'),
+    autor: (a, b) => (lastName(a)).localeCompare(lastName(b), 'pt'),
+  }[sort];
+  return [...list].sort(by);
+}
+function lastName(b) { const a = (b.authors || [])[0] || ''; return a.split(' ').pop(); }
+
+export function bookRows(list, { empty = 'Nada por aqui.' } = {}) {
+  if (!list.length) return `<div class="card empty"><p class="muted">${esc(empty)}</p></div>`;
+  const max = 300;
+  const rows = list.slice(0, max).map((b) => `
+    <a class="book-row" href="#/livro/${b.id}">
+      ${cover(b, 40, 58)}
+      <div class="grow">
+        <span class="t">${esc(b.title)}</span>
+        <span class="m">${esc(authorLine(b) || 'Autor desconhecido')}</span>
+        <span class="m">${b.loan?.to ? `Emprestado a ${esc(b.loan.to)}` : esc(locText(b.loc, { short: true }))}</span>
+      </div>
+      ${b.status === 'aler' ? '<span class="badge">A ler</span>' : b.status === 'lido' ? '<span class="badge green">Lido</span>' : ''}
+    </a>`).join('');
+  const more = list.length > max ? `<p class="hint" style="padding:12px 14px">E mais ${list.length - max}. Usa a pesquisa para encontrar.</p>` : '';
+  return `<div class="card flush book-list">${rows}${more}</div>`;
+}
+
+export function renderLibrary(el) {
+  const s = getSettings();
+  const books = library();
+  const total = books.length;
+  const read = books.filter((b) => b.status === 'lido').length;
+  const loans = books.filter((b) => b.loan?.to).length;
+  const reading = books.filter((b) => b.status === 'aler').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+
+  el.className = 'screen';
+  el.innerHTML = `
+    <div class="topbar">
+      <div><p class="muted small">${greeting()}, ${esc(s.name)}</p><h1 class="title-xl">A tua biblioteca</h1></div>
+      <a href="#/definicoes" class="icon-btn dark" aria-label="Definições">${esc((s.name || 'R')[0])}</a>
+    </div>
+    <label class="search">
+      ${icon('search', 20, 'style="color:#5B6170"')}
+      <span class="sr-only">Pesquisar</span>
+      <input id="q" type="search" placeholder="Título, autor, tema ou local…" value="${esc(query)}" autocomplete="off">
+    </label>
+    ${total ? `
+    <div class="stats">
+      <a class="stat dark" href="#/livros/todos"><b>${total.toLocaleString('pt-PT')}</b><span>livros</span></a>
+      <a class="stat" href="#/livros/lido"><b>${total ? Math.round((read / total) * 100) : 0}%</b><span>já lidos</span></a>
+      <a class="stat" href="#/livros/emprestados"><b>${loans}</b><span>emprestados</span></a>
+    </div>` : ''}
+    ${reading ? `
+    <a class="card reading" href="#/livro/${reading.id}">
+      ${cover(reading, 62, 92)}
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0">
+        <p class="eyebrow">A ler agora</p>
+        <p style="font:600 17px var(--serif)">${esc(reading.title)}</p>
+        <p class="small muted">${esc(authorLine(reading))}${reading.loc?.room ? ' · ' + esc(locText(reading.loc, { short: true })) : ''}</p>
+        ${reading.pages ? `<div style="margin-top:auto" class="progress"><i style="width:${Math.min(100, Math.round(((reading.page || 0) / reading.pages) * 100))}%"></i></div>
+        <p class="xs muted">Página ${reading.page || 0} de ${reading.pages}</p>` : ''}
+      </div>
+    </a>` : ''}
+    ${orders().length ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none">
+      <div class="loc-ico" style="background:#C98A1B;color:#1B2440">${icon('gift')}</div>
+      <div style="flex:1"><p style="font-weight:600">${orders().length} ${orders().length === 1 ? 'encomenda' : 'encomendas'} a caminho</p><p class="xs muted">${esc(orders().map((b) => b.title).slice(0, 2).join(' · '))}</p></div>${icon('next', 18)}</a>` : ''}
+    ${total ? `
+    <div class="chips" role="group" aria-label="Filtros">
+      ${FILTERS.map(([id, l]) => `<button class="pill ${filter === id ? 'on' : ''}" data-f="${id}">${l}</button>`).join('')}
+    </div>
+    <div class="section-h">
+      <h2 id="count"></h2>
+      <label class="small muted" style="display:flex;align-items:center;gap:6px">Ordenar
+        <select id="sort" style="border:0;background:none;font-weight:600;color:var(--ink)">
+          <option value="recentes" ${sort === 'recentes' ? 'selected' : ''}>Recentes</option>
+          <option value="titulo" ${sort === 'titulo' ? 'selected' : ''}>Título</option>
+          <option value="autor" ${sort === 'autor' ? 'selected' : ''}>Autor</option>
+        </select>
+      </label>
+    </div>
+    <div id="results"></div>` : `
+    <div class="card empty">
+      ${icon('book', 40, 'style="color:#C98A1B"')}
+      <h2>Ainda não há livros</h2>
+      <p class="hint">Começa por uma prateleira: tira uma foto às lombadas, ou lê o código de barras de um livro.</p>
+      <a class="btn" href="#/adicionar">${icon('camera', 20)} Adicionar livros</a>
+    </div>`}
+  `;
+
+  const results = el.querySelector('#results');
+  const count = el.querySelector('#count');
+  const draw = () => {
+    if (!results) return;
+    const list = sorted(applyFilter(books, filter).filter((b) => matches(b, query)));
+    count.textContent = query ? `${list.length} encontrados` : `${list.length} ${list.length === 1 ? 'livro' : 'livros'}`;
+    results.innerHTML = bookRows(list, { empty: query ? 'Nenhum livro corresponde à pesquisa.' : 'Nada por aqui.' });
+  };
+  draw();
+  el.querySelector('#q').addEventListener('input', (e) => { query = e.target.value; draw(); });
+  el.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
+    filter = b.dataset.f;
+    el.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b));
+    draw();
+  }));
+  el.querySelector('#sort')?.addEventListener('change', (e) => { sort = e.target.value; draw(); });
+}
+
+const LIST_TITLES = {
+  todos: 'Todos os livros', porler: 'Por ler', lido: 'Lidos', aler: 'A ler', emprestados: 'Emprestados', favoritos: 'Favoritos',
+};
+
+/** Lista simples: /livros/<filtro> ou /livros/tema/<nome> ou /livros/autor/<nome> */
+export function renderBookList(el, kind, arg) {
+  let list; let title; let sub = '';
+  if (kind === 'tema') {
+    list = library().filter((b) => (b.themes || []).includes(arg));
+    title = arg; sub = 'Tema';
+  } else if (kind === 'autor') {
+    list = library().filter((b) => (b.authors || []).includes(arg));
+    title = arg; sub = 'Autor';
+  } else if (kind === 'palavra') {
+    list = library().filter((b) => (b.keywords || []).includes(arg));
+    title = arg; sub = 'Palavra-chave';
+  } else if (kind === 'desejos') {
+    list = wishlist().filter((b) => !b.order || b.order.status === 'chegou');
+    title = 'Lista de desejos';
+  } else if (kind === 'semsitio') {
+    list = library().filter((b) => !b.loc?.room);
+    title = 'Livros sem sítio'; sub = 'Toca num livro e escolhe Definir';
+  } else {
+    list = applyFilter(library(), kind);
+    title = LIST_TITLES[kind] || 'Livros';
+  }
+  list = [...list].sort((a, b) => a.title.localeCompare(b.title, 'pt'));
+  el.className = 'screen';
+  el.innerHTML = `
+    <div class="topbar" style="justify-content:flex-start">
+      <button class="icon-btn plain" aria-label="Voltar" onclick="history.back()">${icon('back')}</button>
+      <div>${sub ? `<p class="eyebrow">${esc(sub)}</p>` : ''}<h1 class="title-l">${esc(title)}</h1></div>
+    </div>
+    <p class="muted small">${list.length} ${list.length === 1 ? 'livro' : 'livros'}</p>
+    ${bookRows(list)}
+  `;
+}
+
+export { statusLabel };
