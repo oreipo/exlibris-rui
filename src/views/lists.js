@@ -5,6 +5,7 @@ import { queueEnrich, needsEnrich, queueLength } from '../enrich.js';
 import { hasAI } from '../ai.js';
 import { hasDemo, loadDemo, clearDemo } from '../demo.js';
 import { SPLASHES } from './splash.js';
+import { myPhotos, addPhotos, removePhoto, BUNDLED, DEFAULT_CREDIT } from '../photos.js';
 
 export function renderLists(el) {
   const lib = library();
@@ -96,6 +97,10 @@ export function renderSettings(el) {
       <div class="field"><span class="lbl">Capa da abertura</span>
         <div class="wrap-chips">${SPLASHES.map((x) => `<a class="pill ${(s.splash || 'tinta') === x.id ? 'on' : ''}" href="#/abertura/${x.id}" data-sp="${x.id}">${esc(x.name)}</a>`).join('')}</div>
         <p class="xs muted">Toca para ver. A escolhida é a que está marcada.</p></div>
+      <div class="field"><span class="lbl">Fotografias da abertura</span>
+        <div class="ph-grid" id="ph-grid"></div>
+        <label class="btn light block" style="cursor:pointer">${icon('photos', 18)} Escolher fotos do iPhone<input type="file" accept="image/*" multiple hidden id="ph-add"></label>
+        <p class="xs muted">Aparecem em ecrã inteiro na capa «Fotografias», a passar devagar, com o nome do fotógrafo (${esc(DEFAULT_CREDIT)}). Ficam guardadas só neste aparelho.</p></div>
       <div class="row"><a class="btn light" href="#/abertura">Ver abertura</a><button class="btn" data-savep>Guardar</button></div>
     </div>
     <div class="card" style="display:flex;flex-direction:column;gap:12px">
@@ -119,6 +124,22 @@ export function renderSettings(el) {
   el.querySelector('[data-demo-clear]')?.addEventListener('click', async () => {
     if (await confirmSheet('Apagar os exemplos?', 'Saem todos os livros, divisões e encomendas de exemplo. Os livros verdadeiros ficam.', 'Apagar', true)) { await clearDemo(); toast('Exemplos apagados'); renderSettings(el); }
   });
+  const grid = el.querySelector('#ph-grid');
+  const drawPhotos = async () => {
+    const mine = await myPhotos();
+    grid.innerHTML = BUNDLED.map((p) => `<div class="ph-th" style="background-image:url('${esc(p.src)}')"></div>`).join('') +
+      mine.map((p) => `<div class="ph-th" style="background-image:url('${p.url}')"><button data-rm="${p.id}" aria-label="Tirar esta foto">×</button></div>`).join('');
+    grid.hidden = !grid.innerHTML;
+    grid.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => { await removePhoto(b.dataset.rm); drawPhotos(); });
+  };
+  drawPhotos();
+  el.querySelector('#ph-add').onchange = async (e) => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    toast('A guardar fotos…');
+    try { await addPhotos(files); await saveSettings({ splash: 'foto' }); toast(`${files.length} ${files.length === 1 ? 'foto guardada' : 'fotos guardadas'}`); renderSettings(el); }
+    catch { toast('Não consegui guardar as fotos'); }
+  };
   el.querySelectorAll('[data-sp]').forEach((a) => a.addEventListener('click', () => saveSettings({ splash: a.dataset.sp })));
   el.querySelector('[data-savep]').onclick = async () => {
     await saveSettings({ name: el.querySelector('#nm').value.trim() || 'Rui', dedication: el.querySelector('#ded').value.trim(), from: el.querySelector('#fr').value.trim() });

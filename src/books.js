@@ -22,6 +22,7 @@ function fromGoogle(item) {
     authors: v.authors || [],
     isbn: isbn13 || isbn10 || '',
     year: (v.publishedDate || '').slice(0, 4),
+    published: v.publishedDate || '',
     publisher: v.publisher || '',
     pages: v.pageCount || null,
     lang: v.language || '',
@@ -41,9 +42,10 @@ async function getJson(url) {
   return r.json();
 }
 
-export async function searchGoogle(q, { max = 8, lang } = {}) {
+export async function searchGoogle(q, { max = 8, lang, orderBy } = {}) {
   const params = new URLSearchParams({ q, maxResults: String(max), printType: 'books' });
   if (lang) params.set('langRestrict', lang);
+  if (orderBy) params.set('orderBy', orderBy);
   const key = getSettings()?.googleKey;
   if (key) params.set('key', key);
   try {

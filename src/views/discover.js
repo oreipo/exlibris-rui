@@ -4,24 +4,11 @@ import { byTitleAuthor, searchGoogle, sameBook, spineColor } from '../books.js';
 import { hasAI, suggest } from '../ai.js';
 import { allThemes } from '../enrich.js';
 import { orderSheet } from './orders.js';
+import { topAuthors, profile, loadNovelties, cachedNovelties } from '../novelties.js';
+import { novStrip, bindNov } from './novstrip.js';
 
 let theme = null;
 const memo = new Map(); // chave -> { pick, list }
-
-function topAuthors(n = 8) {
-  const m = new Map();
-  for (const b of library()) for (const a of b.authors || []) m.set(a, (m.get(a) || 0) + 1);
-  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
-}
-
-function profile() {
-  const lib = library();
-  const authors = topAuthors(20).map(([a, n]) => `${a} (${n})`).join(', ');
-  const themes = allThemes().slice(0, 25).map(([t, n]) => `${t} (${n})`).join(', ');
-  const loved = lib.filter((b) => b.fav || b.status === 'lido').slice(0, 40).map((b) => `${b.title} — ${authorLine(b)}${b.fav ? ' ★' : ''}`).join('\n');
-  const recent = [...lib].sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 25).map((b) => `${b.title} — ${authorLine(b)}`).join('\n');
-  return `Total: ${lib.length} livros.\nAutores mais presentes: ${authors}\nTemas mais presentes: ${themes}\nFavoritos e lidos:\n${loved}\nOutros livros:\n${recent}`;
-}
 
 function owned(b) { return allBooks().some((x) => sameBook(x, b)); }
 
@@ -57,7 +44,8 @@ async function loadFree() {
     }
   }
   if (!list.length && !theme) list = (await searchGoogle(topAuthors(1)[0]?.[0] || 'literatura portuguesa', { max: 10 })).map((b) => ({ ...b, why: 'Do autor que mais tens' }));
-  list = list.filter((b, i) => !owned(b) && list.findIndex((x) => sameBook(x, b)) === i);
+  const nov = cachedNovelties() || [];
+  list = list.filter((b, i) => !owned(b) && !nov.some((x) => sameBook(x, b)) && list.findIndex((x) => sameBook(x, b)) === i);
   // Sem resultados (ex.: pesquisas bloqueadas): mostrar a lista de desejos com o porquê
   if (!list.length) list = wishlist().filter((b) => !b.order && b.wishWhy).map((b) => ({ ...b, why: b.wishWhy }));
   const v = { pick: null, list };
@@ -77,6 +65,11 @@ export function renderDiscover(el) {
     </div>
     ${lib.length < 5 ? `<div class="card empty"><p class="hint">Quantos mais livros estiverem na biblioteca, melhores as sugestões. Adiciona umas prateleiras primeiro.</p><a class="btn" href="#/adicionar">Adicionar livros</a></div>` : ''}
     ${!hasAI() ? `<div class="notice">${icon('spark', 18)}<span>Estas sugestões vêm dos autores e temas que já tens. Com a IA ligada, ficam pensadas à medida e explicam porquê. <a href="#/definicoes" style="font-weight:700">Ligar</a></span></div>` : ''}
+    ${lib.length ? `<section class="nov-hero" id="nov">
+      <div class="section-h"><div><p class="eyebrow" style="color:#F2C46B">Acabados de sair</p><h2 style="margin-top:2px">Novidades para ti</h2></div></div>
+      <div id="nov-list" style="margin-top:14px"><div class="nov-skel"><i></i><i></i><i></i><i></i></div><p class="xs" style="color:#B9BFD0;margin:10px 0 12px">À procura do que saiu dos teus autores e temas…</p></div>
+    </section>` : ''}
+    <div class="section-h" style="margin-top:6px"><h2>Sugestões para ti</h2></div>
     ${themes.length ? `<div class="chips" role="group" aria-label="Temas">
       <button class="pill ${!theme ? 'gold-on' : ''}" data-theme="">Para ti</button>
       ${themes.map((t) => `<button class="pill ${theme === t ? 'gold-on' : ''}" data-theme="${esc(t)}">${esc(t)}</button>`).join('')}
@@ -87,6 +80,18 @@ export function renderDiscover(el) {
       <div class="chips">${authors.map(([a, n]) => `<a class="pill" href="#/livros/autor/${encodeURIComponent(a)}">${esc(a)} <span style="opacity:.6">${n}</span></a>`).join('')}</div>` : ''}
   `;
   el.querySelectorAll('[data-theme]').forEach((x) => x.onclick = () => { theme = x.dataset.theme || null; renderDiscover(el); });
+
+  const novBox = el.querySelector('#nov-list');
+  if (novBox) {
+    const drawNov = (list) => {
+      if (!novBox.isConnected) return;
+      if (!list.length) { novBox.innerHTML = '<p class="small" style="color:#C9CEDC;padding-bottom:14px">Não consegui ver as novidades agora. Tenta mais logo, com rede.</p>'; return; }
+      novBox.innerHTML = novStrip(list, { big: true });
+      bindNov(novBox, list);
+    };
+    const c = cachedNovelties();
+    if (c) drawNov(c); else loadNovelties().then(drawNov).catch(() => drawNov([]));
+  }
 
   const box = el.querySelector('#sug');
   if (lib.length < 1) { box.innerHTML = ''; return; }
@@ -106,7 +111,7 @@ export function renderDiscover(el) {
         </div>
         <div class="row">${actions(v.pick, 'p')}</div>
       </div>` : ''}
-      ${v.list.length ? `<div class="section-h" style="margin-bottom:10px"><h2>${theme ? esc(theme) : 'Mais para ti'}</h2></div>
+      ${v.list.length ? `<div class="section-h" style="margin-bottom:10px"><h2>${theme ? esc(theme) : 'Mais sugestões'}</h2></div>
       <div class="card flush">${v.list.map((b, i) => `
         <div class="book-row" style="align-items:flex-start">
           ${cover(b, 44, 64)}

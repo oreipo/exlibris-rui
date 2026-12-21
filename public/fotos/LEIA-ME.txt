@@ -1,0 +1,2 @@
+Fotografias da abertura que vêm com a app (com autorização do autor).
+Listar cada uma em src/photos.js › BUNDLED.

@@ -1,6 +1,8 @@
 import { library, wishlist, getSettings } from '../db.js';
 import { orders } from './orders.js';
 import { quoteForSession, nextQuote } from '../quotes.js';
+import { loadNovelties, cachedNovelties } from '../novelties.js';
+import { novStrip, bindNov } from './novstrip.js';
 import { esc, icon, cover, authorLine, locText, greeting, norm, statusLabel } from '../ui.js';
 
 let filter = 'todos';
@@ -113,6 +115,10 @@ export function renderLibrary(el) {
     ${orders().length ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none">
       <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('gift')}</div>
       <div style="flex:1"><p style="font-weight:600">${orders().length} ${orders().length === 1 ? 'encomenda' : 'encomendas'} a caminho</p><p class="xs muted">${esc(orders().map((b) => b.title).slice(0, 2).join(' · '))}</p></div>${icon('next', 18)}</a>` : ''}
+    ${total >= 3 ? `<section id="lib-nov" hidden>
+      <div class="section-h" style="margin-bottom:10px"><div><p class="eyebrow">Acabados de sair</p><h2 style="margin-top:2px">Novidades para ti</h2></div><a class="link" href="#/descobrir">Ver tudo</a></div>
+      <div id="lib-nov-list"></div>
+    </section>` : ''}
     ${total ? `
     <div class="chips" role="group" aria-label="Filtros">
       ${FILTERS.map(([id, l]) => `<button class="pill ${filter === id ? 'on' : ''}" data-f="${id}">${l}</button>`).join('')}
@@ -150,6 +156,18 @@ export function renderLibrary(el) {
     qEl.querySelector('[data-nq]').onclick = () => drawQuote(nextQuote());
   };
   drawQuote(quoteForSession());
+  const novSec = el.querySelector('#lib-nov');
+  if (novSec) {
+    const drawNov = (list) => {
+      if (!novSec.isConnected || !list?.length) return;
+      const l = list.slice(0, 8);
+      novSec.querySelector('#lib-nov-list').innerHTML = novStrip(l);
+      bindNov(novSec, l);
+      novSec.hidden = false;
+    };
+    const c = cachedNovelties();
+    if (c) drawNov(c); else loadNovelties().then(drawNov).catch(() => {});
+  }
   const results = el.querySelector('#results');
   const count = el.querySelector('#count');
   const draw = () => {

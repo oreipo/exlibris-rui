@@ -1,6 +1,7 @@
 // Ecrã de abertura: várias capas à escolha (Definições › Abertura).
 import { getSettings, saveSettings } from '../db.js';
 import { esc, icon } from '../ui.js';
+import { allPhotos } from '../photos.js';
 
 export const SPLASHES = [
   { id: 'tinta', name: 'Tinta e lombadas' },
@@ -8,6 +9,7 @@ export const SPLASHES = [
   { id: 'estante', name: 'Estante à luz' },
   { id: 'livro', name: 'Livro aberto' },
   { id: 'moderno', name: 'Tipográfico' },
+  { id: 'foto', name: 'Fotografias' },
 ];
 
 const year = () => '2026';
@@ -111,13 +113,58 @@ function moderno(s) {
   </div>`;
 }
 
-const RENDER = { tinta, exlibris, estante, livro, moderno };
+function foto(s) {
+  // Fotografias em ecrã inteiro, a passar devagar; o texto assenta num degradê escuro
+  return `<div class="sp sp-foto">
+    <div class="ph-stage" aria-hidden="true"></div>
+    <p class="ph-credit"></p>
+    <div class="ph-text rise">
+      <p class="ex">Ex libris</p>
+      <h1>${esc(s.name)}</h1>
+      <p class="ded">${esc(s.dedication)}</p>
+      <p class="from">Feliz Natal ${year()} · ${esc(s.from)}</p>
+      <button class="btn gold" data-enter>Entrar na biblioteca ${icon('move', 18)}</button>
+    </div>
+  </div>`;
+}
+
+async function startPhotos(el) {
+  const stage = el.querySelector('.ph-stage');
+  const credit = el.querySelector('.ph-credit');
+  const photos = await allPhotos();
+  if (!stage?.isConnected) return;
+  if (!photos.length) {
+    credit.innerHTML = 'Ainda sem fotografias. Escolhe-as em <a href="#/definicoes">Definições › Abertura</a>.';
+    return;
+  }
+  // Começa numa foto diferente de cada vez que se abre
+  let i = Math.floor(Math.random() * photos.length);
+  const show = () => {
+    const p = photos[i % photos.length];
+    const layer = document.createElement('div');
+    layer.className = 'ph';
+    layer.style.backgroundImage = `url("${p.src}")`;
+    stage.appendChild(layer);
+    requestAnimationFrame(() => layer.classList.add('on'));
+    const old = [...stage.children].slice(0, -1);
+    setTimeout(() => old.forEach((o) => o.remove()), 1600);
+    credit.textContent = p.credit ? `Fotografia de ${p.credit}${p.caption ? ` · ${p.caption}` : ''}` : '';
+    i += 1;
+  };
+  show();
+  if (photos.length > 1) {
+    const t = setInterval(() => { if (!stage.isConnected) return clearInterval(t); show(); }, 7000);
+  }
+}
+
+const RENDER = { tinta, exlibris, estante, livro, moderno, foto };
 
 export function renderSplash(el, style) {
   const s = getSettings();
   const id = RENDER[style] ? style : (RENDER[s.splash] ? s.splash : 'tinta');
   el.className = '';
   el.innerHTML = RENDER[id](s);
+  if (id === 'foto') startPhotos(el);
   el.querySelector('[data-enter]').onclick = async () => {
     await saveSettings({ seenSplash: true });
     location.hash = '#/biblioteca';

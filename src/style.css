@@ -339,3 +339,45 @@ p { margin: 0; }
 .sp-moderno .from { font-size: 13px; color: rgba(246,242,234,.55); }
 .sp-moderno .btn { align-self: flex-start; margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .sp .rise { animation: none; } }
+
+/* ---------- Novidades ---------- */
+.nov-strip { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 4px 20px 10px; scrollbar-width: none; }
+.nov-strip::-webkit-scrollbar { display: none; }
+.nov { flex: none; display: flex; flex-direction: column; gap: 6px; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; scroll-snap-align: start; cursor: pointer; transition: transform .15s var(--ease); }
+.nov:active { transform: scale(.97); }
+.nov-cover { position: relative; display: block; }
+.nov-cover .cover { border-radius: 6px 10px 10px 6px; box-shadow: var(--sh-book); padding: 10px; }
+.nov-cover .cover span { font-size: 12px; }
+.nov-badge { position: absolute; left: 6px; top: 6px; z-index: 2; font: 700 10.5px/1 var(--sans); font-style: normal; letter-spacing: .02em; text-transform: uppercase; padding: 5px 7px; border-radius: 99px; background: var(--gold); color: var(--ink-2); box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.nov .t { font-size: 13px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nov .m { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -3px; }
+.nov-why { font-size: 14px; line-height: 1.45; padding: 12px 14px; border-radius: var(--r-s); background: var(--cream); color: var(--ink); }
+.nov-hero { position: relative; overflow: hidden; border-radius: var(--r-l); padding: 20px 20px 8px; background: var(--ink); color: #fff; box-shadow: var(--sh-2); isolation: isolate; }
+.nov-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 80% at 100% 0%, rgba(237,190,99,.28), transparent 60%); }
+.nov-hero .nov .m { color: #B9BFD0; }
+.nov-hero .nov-strip { margin: 0 -20px; }
+.nov-hero h2 { color: #fff; }
+.nov-skel { display: flex; gap: 14px; overflow: hidden; }
+.nov-skel i { flex: none; width: 104px; aspect-ratio: 2/3; border-radius: 8px; background: linear-gradient(90deg, var(--fill), rgba(20,27,51,.1), var(--fill)); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
+.nov-hero .nov-skel i { background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.14), rgba(255,255,255,.06)); background-size: 200% 100%; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ---------- Abertura com fotografias ---------- */
+.sp-foto { justify-content: flex-end; color: #fff; background: #0C1124; padding-bottom: calc(40px + var(--safe-bottom)); }
+.sp-foto .ph-stage { position: absolute; inset: 0; overflow: hidden; }
+.sp-foto .ph { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transform: scale(1.02); transition: opacity 1.5s ease; animation: kenburns 9s linear both; }
+.sp-foto .ph.on { opacity: 1; }
+.sp-foto::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(12,17,36,.45) 0%, rgba(12,17,36,0) 22%, rgba(12,17,36,0) 42%, rgba(12,17,36,.82) 72%, rgba(12,17,36,.96) 100%); }
+.sp-foto .ph-text { display: flex; flex-direction: column; position: relative; z-index: 2; align-items: flex-start; text-align: left; width: 100%; max-width: 380px; gap: 8px; }
+.sp-foto .ex { color: var(--gold); }
+.sp-foto h1 { font: 600 64px/1 var(--serif); letter-spacing: -.035em; }
+.sp-foto .ded { font: italic 400 18px/1.5 var(--serif); color: rgba(255,255,255,.92); max-width: none; }
+.sp-foto .from { margin-bottom: 10px; }
+.sp-foto .btn { margin-top: 6px; }
+.sp-foto .ph-credit { position: absolute; z-index: 2; top: calc(18px + var(--safe-top)); right: 20px; left: 20px; text-align: right; font-size: 11.5px; letter-spacing: .04em; color: rgba(255,255,255,.75); }
+.sp-foto .ph-credit a { color: var(--gold); }
+@keyframes kenburns { from { transform: scale(1.02); } to { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .sp-foto .ph { animation: none; } }
+.ph-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.ph-th { position: relative; aspect-ratio: 1; border-radius: 10px; background-size: cover; background-position: center; background-color: var(--fill); }
+.ph-th button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(12,17,36,.7); color: #fff; font-size: 16px; line-height: 1; }

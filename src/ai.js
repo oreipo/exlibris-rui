@@ -172,11 +172,48 @@ export async function suggest({ profile, theme, exclude }) {
     content: [{
       type: 'text',
       text:
-        `Com base nesta biblioteca, sugere livros que o leitor ainda NÃO tem. Prefere livros disponíveis em português. ` +
+        `Com base nesta biblioteca, sugere livros que o leitor ainda NÃO tem. Baseia-te sobretudo nos livros que já leu e nos favoritos (★). Prefere livros disponíveis em português. ` +
+        `Inclui também alguns lançamentos recentes (dos últimos dois anos), mas só os que tens a certeza de que existem. ` +
         `Dá uma "sugestão do dia" e mais 8 sugestões${theme ? `, todas ligadas ao tema "${theme}"` : ' variadas'}.\n\n` +
         `Perfil da biblioteca:\n${profile}\n\nNão sugiras nenhum destes (já os tem ou já foram sugeridos):\n${exclude.slice(0, 400).join('\n')}`,
     }],
   });
+}
+
+// ---------- 3b. Escolher entre novidades acabadas de sair ----------
+const NEW_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['picks'],
+  properties: {
+    picks: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['n', 'why'],
+        properties: {
+          n: { type: 'integer', description: 'Número do livro na lista de novidades' },
+          why: { type: 'string', description: 'Uma frase curta: porque esta novidade é para ele, ligando a livros que já tem' },
+        },
+      },
+    },
+  },
+};
+
+export async function rankNew({ profile, candidates }) {
+  const list = candidates.map((b, i) => `${i}. ${b.title} — ${(b.authors || []).join(', ')} (${b.published || b.year}${b.subjects?.length ? `; ${b.subjects.slice(0, 2).join(', ')}` : ''})`).join('\n');
+  const out = await ask({
+    system: SYSTEM,
+    effort: 'low',
+    schema: NEW_SCHEMA,
+    maxTokens: 6000,
+    content: [{
+      type: 'text',
+      text: `Estas são novidades editoriais recentes. Escolhe até 10 que este leitor vai gostar mais, da melhor para a pior, e ignora as que não têm nada a ver com ele (livros técnicos, escolares, autoajuda fraca).\n\nPerfil da biblioteca:\n${profile}\n\nNovidades:\n${list}`,
+    }],
+  });
+  return out.picks.filter((p) => candidates[p.n]);
 }
 
 // ---------- 4. Ler email de encomenda ----------
