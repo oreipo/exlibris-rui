@@ -78,12 +78,12 @@ export function renderBook(el, id) {
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="section-h">
         <h2 style="font-size:21px">Resumo</h2>
-        ${b.summarySource === 'ia' ? `<span class="ai-badge">${icon('spark', 14)} Gerado por IA</span>` : b.summarySource === 'editora' ? '<span class="ai-badge" style="background:#EFE9DC;color:#5B6170">Da editora</span>' : ''}
+        ${b.summarySource === 'ia' ? `<span class="ai-badge">${icon('spark', 14)} Gerado por IA</span>` : b.summarySource === 'editora' ? '<span class="ai-badge" style="background:var(--fill);color:var(--muted)">Da editora</span>' : b.summarySource === 'traduzido' ? '<span class="ai-badge" style="background:var(--fill);color:var(--muted)">Traduzido automaticamente</span>' : ''}
       </div>
       ${b.summary ? `<p class="summary">${esc(b.summary).replace(/\n+/g, '<br><br>')}</p>`
         : enr === 'a tratar' ? '<div style="display:flex;gap:10px;align-items:center"><span class="spinner"></span><span class="muted small">A preparar o resumo…</span></div>'
         : enr?.startsWith('erro') ? `<p class="hint">Não foi possível gerar o resumo: ${esc(enr.slice(6))}</p>`
-        : `<p class="hint">Ainda sem resumo.</p>`}
+        : `<p class="hint">Ainda sem resumo em português.</p>`}
       ${(!b.summary || (hasAI() && b.summarySource !== 'ia')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
     </div>
 

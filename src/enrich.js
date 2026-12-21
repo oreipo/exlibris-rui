@@ -1,6 +1,7 @@
 // Fila em segundo plano: completar resumos, palavras-chave e temas de cada livro.
 import { getBook, saveBook, library } from './db.js';
-import { fetchDescription } from './books.js';
+import { fetchDescription, searchGoogle } from './books.js';
+import { isPortuguese, detectLang, translateToPt } from './lang.js';
 import { hasAI, enrich } from './ai.js';
 
 const queue = [];
@@ -18,6 +19,7 @@ export function allThemes() {
 export function needsEnrich(b) {
   if (b.wish || b.demo) return false;
   if (!b.summary) return true;
+  if (b.summarySource !== 'ia' && !isPortuguese(b.summary)) return true;
   return hasAI() && (b.summarySource !== 'ia' || b.quote === undefined);
 }
 
@@ -53,10 +55,11 @@ async function run() {
           quote: out.quote?.trim() ? { text: out.quote.trim(), source: 'ia' } : (b.quote?.source === 'rui' ? b.quote : null),
           summarySource: 'ia',
         });
-      } else if (!b.summary) {
-        b.summary = b.description || '';
-        b.summarySource = b.description ? 'editora' : '';
-        b.keywords = b.keywords?.length ? b.keywords : (b.subjects || []).slice(0, 8);
+      } else if (!b.summary || !isPortuguese(b.summary)) {
+        const pt = await portugueseSummary(b);
+        b.summary = pt.text;
+        b.summarySource = pt.source;
+        b.keywords = b.keywords?.length ? b.keywords : (b.subjects || []).filter(isPortuguese).slice(0, 8);
       }
       status.delete(id);
       await saveBook(b);
@@ -68,4 +71,20 @@ async function run() {
     }
   }
   running = false;
+}
+
+// Sem IA: 1) descrição que já está em português; 2) outra edição portuguesa no Google Books; 3) tradução automática.
+async function portugueseSummary(b) {
+  if (b.description && isPortuguese(b.description)) return { text: b.description, source: 'editora' };
+  const author = (b.authors || [])[0] || '';
+  const res = await searchGoogle(`intitle:${b.title}${author ? ` inauthor:${author}` : ''}`, { max: 10, lang: 'pt' });
+  const hit = res.find((r) => r.description && r.description.length > 80 && isPortuguese(r.description));
+  if (hit) return { text: hit.description, source: 'editora' };
+  if (b.description) {
+    try {
+      const t = await translateToPt(b.description.slice(0, 2500), detectLang(b.description));
+      if (t) return { text: t, source: 'traduzido' };
+    } catch { /* sem tradução */ }
+  }
+  return { text: '', source: '' };
 }

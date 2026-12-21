@@ -8,6 +8,9 @@ import { renderAdd, renderReview, leaveAdd } from './views/add.js';
 import { renderDiscover } from './views/discover.js';
 import { renderOrders } from './views/orders.js';
 import { loadDemo, hasDemo } from './demo.js';
+import { queueEnrich } from './enrich.js';
+import { isPortuguese } from './lang.js';
+import { library } from './db.js';
 import { renderLists, renderSettings, renderSplash } from './views/lists.js';
 
 const app = document.getElementById('app');
@@ -84,6 +87,8 @@ async function start() {
   }
   if (!getSettings().seenSplash && !location.hash.includes('abertura')) location.hash = '#/abertura';
   route();
+  // Resumos que ficaram noutra língua: procurar versão em português
+  queueEnrich(library().filter((b) => b.summary && b.summarySource !== 'ia' && !isPortuguese(b.summary)).map((b) => b.id));
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
