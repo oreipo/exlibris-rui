@@ -135,6 +135,13 @@ export function renderArrange(el) {
     const csv = '\ufeff' + rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
     download(`arrumacao-${room.name.toLowerCase()}.csv`, csv, 'text/csv');
   });
+  el.querySelector('[data-guide]')?.addEventListener('click', () => {
+    const html = guideHtml(room, plan, get);
+    const name = `guia-arrumacao-${room.name.toLowerCase()}.html`;
+    const file = new File([html], name, { type: 'text/html' });
+    if (navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: name }).catch(() => {});
+    else download(name, html, 'text/html');
+  });
   el.querySelectorAll('[data-more]').forEach((x) => x.onclick = () => { x.parentElement.querySelectorAll('.hid').forEach((y) => y.classList.remove('hid')); x.remove(); });
 }
 renderArrange.live = false;
@@ -153,5 +160,46 @@ function planHtml(plan, get) {
           </div>`).join('') : '<p class="small muted">Fica livre.</p>'}
       </div>`;
     }).join('')}
+    <button class="btn gold block" data-guide>${icon('book', 18)} Guia para arrumar, em persa</button>
     <div class="row"><button class="btn light" data-csv>${icon('list', 18)} Lista (Excel)</button><button class="btn" data-apply>Aplicar na app</button></div>`;
+}
+
+// Guia em persa (para quem arruma), estante a estante, com os títulos como estão nas lombadas
+const fa = (n) => Number(n).toLocaleString('fa-IR');
+function guideHtml(room, plan, get) {
+  const e = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cases = plan.cases.filter((c) => c.sections.some((s) => s.ids.length));
+  return `<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>راهنمای چیدن کتاب‌ها · ${e(room.name)}</title>
+<style>
+body{font-family:Tahoma,"Vazirmatn","Noto Naskh Arabic",system-ui,sans-serif;background:#F6F2EA;color:#141B33;margin:0;padding:20px;line-height:1.8;font-size:17px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:21px;margin:0}.place{direction:ltr;display:inline-block;background:#EDBE63;border-radius:999px;padding:2px 14px;font-weight:700;font-family:system-ui,sans-serif}
+.how{background:#fff;border-radius:14px;padding:12px 16px;margin:14px 0 20px}
+.case{background:#fff;border-radius:16px;padding:16px;margin-bottom:18px;break-before:page}
+.case .name{direction:ltr;text-align:right;font-family:system-ui,sans-serif;color:#5E6475;font-size:15px}
+.sec{margin:14px 0 6px;padding-top:8px;border-top:2px solid #EDE7DA;font-weight:700}
+.sec small{direction:ltr;unicode-bidi:isolate;color:#8D92A0;font-weight:400;font-family:system-ui,sans-serif;margin-right:6px}
+ol{margin:0;padding:0;list-style:none}
+li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid #F0EBE1}
+li .n{min-width:2.2em;color:#946010;font-weight:700}
+li .box{width:18px;height:18px;border:2px solid #141B33;border-radius:4px;flex:none;align-self:center}
+li .t{direction:ltr;unicode-bidi:isolate;text-align:left;flex:1;font-family:system-ui,sans-serif}
+li .t b{display:block}li .t span{color:#5E6475;font-size:14px}
+@media print{body{background:#fff}.case,.how{box-shadow:none;border:1px solid #ddd}}
+</style></head><body>
+<h1>راهنمای چیدن کتاب‌ها</h1>
+<p><span class="place">${e(room.name)}</span></p>
+<div class="how">
+<p>برای هر قفسه، کتاب‌های فهرست را <b>به همین ترتیب</b> بچینید.</p>
+<p>از <b>ردیف بالا</b> و از <b>سمت چپ</b> شروع کنید. وقتی ردیف پر شد، به ردیف پایین‌تر بروید.</p>
+<p>هر کتاب را که گذاشتید، در مربع کنار آن علامت بزنید.</p>
+<p>اگر کتابی را پیدا نکردید، آن را خالی بگذارید و ادامه دهید.</p>
+</div>
+${cases.map((c, ci) => {
+  let n = 0;
+  return `<div class="case"><h2>قفسه‌ی ${fa(ci + 1)} از ${fa(cases.length)}</h2><p class="name">${e(c.name)}</p>
+  ${c.sections.filter((s) => s.ids.length).map((s, si) => `<p class="sec">بخش ${fa(si + 1)} <small>${e(s.name)}</small></p><ol>${s.ids.map((id) => { const b = get(id); if (!b) return ''; n += 1; const r = b.read || {}; return `<li><span class="n">${fa(n)}</span><span class="box"></span><span class="t"><b>${e(r.title || b.title)}</b><span>${e(r.author || (b.authors || []).join(', '))}</span></span></li>`; }).join('')}</ol>`).join('')}
+  </div>`;
+}).join('')}
+</body></html>`;
 }
