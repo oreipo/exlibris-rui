@@ -256,6 +256,49 @@ export async function rankNew({ profile, candidates }) {
   return out.picks.filter((p) => candidates[p.n]);
 }
 
+// ---------- 3c. Arrumar por temas ----------
+const PLAN_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['sections'],
+  properties: {
+    sections: {
+      type: 'array',
+      description: 'Secções temáticas pela ordem em que ficam nas estantes',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['name', 'shelf', 'themes', 'genres'],
+        properties: {
+          name: { type: 'string', description: 'Nome curto da secção, PT-PT (ex.: "Literatura portuguesa", "Psicologia e emoções")' },
+          shelf: { type: 'integer', description: 'Índice da estante (a começar em 0) onde fica esta secção' },
+          themes: { type: 'array', items: { type: 'string' }, description: 'Temas da lista dada que entram nesta secção (copiados exatamente)' },
+          genres: { type: 'array', items: { type: 'string' }, description: 'Géneros da lista dada que entram nesta secção (copiados exatamente)' },
+        },
+      },
+    },
+  },
+};
+
+export async function planShelves({ place, shelves, total, themes, genres }) {
+  return ask({
+    system: SYSTEM,
+    effort: 'medium',
+    schema: PLAN_SCHEMA,
+    content: [{
+      type: 'text',
+      text:
+        `Vamos arrumar ${total} livros por temas no local «${place}», que tem estas estantes (índice: nome):\n` +
+        `${shelves.map((s, i) => `${i}: ${s}`).join('\n')}\n\n` +
+        `Temas dos livros (tema: nº de livros):\n${themes.map(([t, n]) => `${t}: ${n}`).join('\n')}\n\n` +
+        `Géneros (género: nº de livros):\n${genres.map(([t, n]) => `${t}: ${n}`).join('\n')}\n\n` +
+        'Cria entre 4 e 14 secções que façam sentido para um leitor ao procurar um livro, juntando temas parecidos. ' +
+        'Distribui as secções pelas estantes de forma a cada estante ficar com um número de livros parecido (as estantes têm tamanhos semelhantes), ' +
+        'e secções vizinhas no assunto em estantes vizinhas. Cada tema e cada género só pode entrar numa secção. Inclui no fim uma secção "Vários" sem temas.',
+    }],
+  });
+}
+
 // ---------- 4. Ler email de encomenda ----------
 const ORDER_SCHEMA = {
   type: 'object',

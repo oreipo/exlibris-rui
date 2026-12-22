@@ -62,7 +62,7 @@ export function locText(loc, { short = false } = {}) {
   if (bc) parts.push(bc.name);
   if (isGrid(bc) && loc.shelf) parts.push(short ? `Fila ${loc.shelf} · Cubo ${loc.col || 1}` : `Fila ${loc.shelf}, cubo ${loc.col || 1}`);
   else if (loc.shelf) parts.push(short ? `Prat. ${loc.shelf}` : `Prateleira ${loc.shelf}`);
-  return parts.join(' › ');
+  return parts.join(' › ') + (loc.section && !short ? ` · ${loc.section}` : '');
 }
 
 export function statusLabel(s) { return { porler: 'Por ler', aler: 'A ler', lido: 'Lido' }[s] || 'Por ler'; }

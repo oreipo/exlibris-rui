@@ -212,6 +212,12 @@ export function renderBookList(el, kind, arg) {
   } else if (kind === 'desejos') {
     list = wishlist().filter((b) => !b.order || b.order.status === 'chegou');
     title = 'Lista de desejos';
+  } else if (kind === 'estante') {
+    list = library().filter((b) => b.loc?.case === arg).sort((a, b) => (a.loc.pos || 1e6) - (b.loc.pos || 1e6));
+    title = locText(list[0]?.loc || null, { short: true }).split(' › ').slice(-1)[0] || 'Estante'; sub = 'Pela ordem da arrumação';
+  } else if (kind === 'confirmar') {
+    list = library().filter((b) => b.check);
+    title = 'Livros a confirmar'; sub = 'Lidos de fotos com dúvidas. Toca e confirma ou corrige';
   } else if (kind === 'semsitio') {
     list = library().filter((b) => !b.loc?.room);
     title = 'Livros sem sítio'; sub = 'Toca num livro e escolhe Definir';
@@ -219,7 +225,7 @@ export function renderBookList(el, kind, arg) {
     list = applyFilter(library(), kind);
     title = LIST_TITLES[kind] || 'Livros';
   }
-  list = [...list].sort((a, b) => a.title.localeCompare(b.title, 'pt'));
+  if (kind !== 'estante') list = [...list].sort((a, b) => a.title.localeCompare(b.title, 'pt'));
   el.className = 'screen';
   el.innerHTML = `
     <div class="topbar" style="justify-content:flex-start">

@@ -1,0 +1,133 @@
+// Levantamento: fotografar todas as estantes de uma vez. As fotos ficam numa fila guardada
+// no aparelho (sobrevive a fechar a app) e são lidas uma a uma pela IA; os livros entram
+// logo na biblioteca, com o local e a estante onde foram fotografados.
+import { createStore, get, set } from 'idb-keyval';
+import { allBooks, saveBook, getHouse, saveHouse, library } from './db.js';
+import { hasAI, readSpines } from './ai.js';
+import { byTitleAuthor, sameBook, spineColor } from './books.js';
+import { queueEnrich } from './enrich.js';
+
+// Locais e estantes do Rui (pedido do Vasco, 22 dez)
+export const SURVEY_PLACES = [
+  { id: 'forum', name: 'Fórum', cases: [['forum-escritorio', 'Estante escritório RM'], ['forum-entrada', 'Estante entrada escritório RM']] },
+  { id: 'casa', name: 'Casa', cases: [['casa-escritorio', 'Estante do escritório'], ['casa-corredor', 'Estante do corredor']] },
+  { id: 'carapinha', name: 'Carapinha', cases: [['carapinha-entrada', 'Estante da entrada'], ['carapinha-corredor', 'Estante do corredor'], ['carapinha-quarto', 'Estante do quarto'], ['carapinha-cave', 'Estante da cave']] },
+];
+
+export async function ensurePlaces() {
+  const house = getHouse();
+  let changed = false;
+  for (const p of SURVEY_PLACES) {
+    let room = house.rooms.find((r) => r.id === p.id);
+    if (!room) { room = { id: p.id, name: p.name, cases: [] }; house.rooms.push(room); changed = true; }
+    for (const [id, name] of p.cases) {
+      if (!room.cases.some((c) => c.id === id)) { room.cases.push({ id, name, note: '', shelves: 5, cols: 1 }); changed = true; }
+    }
+  }
+  // A "Sala" vazia de origem deixa de fazer sentido
+  const before = house.rooms.length;
+  house.rooms = house.rooms.filter((r) => r.id !== 'sala' || library().some((b) => b.loc?.room === 'sala'));
+  if (changed || house.rooms.length !== before) await saveHouse(house);
+}
+
+// ---------- fila de fotos ----------
+const store = createStore('exlibris-fila', 'fila');
+let queue = null;
+let running = false;
+const listeners = new Set();
+export const stats = { done: 0, found: 0, repeated: 0, failed: 0, last: [] };
+
+export function onSurvey(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+const emit = () => listeners.forEach((f) => f());
+
+async function load() { if (!queue) queue = (await get('list', store)) || []; return queue; }
+async function persist() { await set('list', queue, store); }
+
+export async function pendingCount() { return (await load()).length; }
+
+export async function addPhotos(items) {
+  await load();
+  queue.push(...items.map((x) => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), tries: 0, ...x })));
+  await persist();
+  emit();
+  run();
+}
+
+export async function run() {
+  if (running || !hasAI()) return;
+  running = true;
+  try {
+    await load();
+    while (queue.length) {
+      const job = queue[0];
+      try {
+        await processJob(job);
+        stats.done += 1;
+        queue.shift();
+      } catch (e) {
+        job.tries += 1;
+        job.error = e.message;
+        if (job.tries >= 3) { stats.failed += 1; queue.shift(); }
+        else { await persist(); emit(); await new Promise((r) => setTimeout(r, 8000 * job.tries)); }
+      }
+      await persist();
+      emit();
+    }
+  } finally {
+    running = false;
+    emit();
+  }
+}
+
+async function processJob(job) {
+  const found = await readSpines(job.b64);
+  const ids = [];
+  for (const d of found) {
+    if (!d.title?.trim()) continue;
+    let match = null;
+    try { match = (await byTitleAuthor(d.title, d.author))[0] || null; } catch { /* sem rede: fica como lido */ }
+    const base = match || { title: d.title.trim(), authors: d.author ? [d.author.trim()] : [] };
+    // Fotos que se sobrepõem: o mesmo livro na mesma estante só entra uma vez
+    const dup = allBooks().find((b) => b.survey && b.loc?.room === job.room && b.loc?.case === job.case && sameBook(b, base));
+    if (dup) { stats.repeated += 1; continue; }
+    const { source, gid, olkey, published, ...rest } = base;
+    const book = await saveBook({
+      ...rest,
+      status: 'porler',
+      color: spineColor(base.title),
+      loc: { room: job.room, case: job.case },
+      survey: true,
+      surveyAt: Date.now(),
+      check: d.confidence === 'baixa' || !match,
+      read: { title: d.title, author: d.author, alternatives: d.alternatives || [] },
+      addedVia: 'levantamento',
+    });
+    ids.push(book.id);
+    stats.found += 1;
+    stats.last = [book.title, ...stats.last].slice(0, 6);
+  }
+  queueEnrich(ids);
+}
+
+// ---------- passar o levantamento para outro iPhone ----------
+export function surveyExport() {
+  return {
+    app: 'exlibris-rui',
+    kind: 'levantamento',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    house: getHouse(),
+    books: allBooks().filter((b) => b.survey && !b.demo),
+  };
+}
+
+// Junta as divisões/estantes que faltam, sem apagar nada
+export async function mergeHouse(other) {
+  const house = getHouse();
+  for (const r of other?.rooms || []) {
+    let room = house.rooms.find((x) => x.id === r.id);
+    if (!room) { house.rooms.push(structuredClone(r)); continue; }
+    for (const c of r.cases) if (!room.cases.some((x) => x.id === c.id)) room.cases.push(structuredClone(c));
+  }
+  await saveHouse(house);
+}

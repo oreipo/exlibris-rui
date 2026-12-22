@@ -40,6 +40,10 @@ export function renderBook(el, id) {
       ${meta ? `<div class="meta-row">${[b.genre, b.year, b.pages && `${b.pages} págs.`, b.publisher].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
     </div>
 
+    ${b.check ? `<div class="card" style="background:var(--cream);display:flex;flex-direction:column;gap:10px">
+      <p class="small"><b>Lido de uma foto, pode ter erros.</b>${b.read?.title ? ` Na lombada estava: «${esc(b.read.title)}»${b.read.author ? `, ${esc(b.read.author)}` : ''}.` : ''}</p>
+      <div class="row"><button class="btn light" data-fix>Corrigir</button><button class="btn" data-okcheck>${icon('check', 18)} Está certo</button></div>
+    </div>` : ''}
     ${b.wish ? `
       ${b.order && b.order.status !== 'chegou' ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none;background:var(--cream)">
         <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('gift')}</div>
@@ -146,6 +150,8 @@ export function renderBook(el, id) {
   });
   el.querySelector('[data-order]')?.addEventListener('click', () => orderSheet(b));
   el.querySelector('[data-more]').onclick = () => moreSheet(b);
+  el.querySelector('[data-okcheck]')?.addEventListener('click', () => save({ check: false }, 'Confirmado'));
+  el.querySelector('[data-fix]')?.addEventListener('click', () => editSheet(b));
 }
 
 function moreSheet(b) {
@@ -257,7 +263,7 @@ function editSheet(b) {
       Object.assign(b, {
         title: v('#e-t') || b.title,
         authors: v('#e-a').split(',').map((s) => s.trim()).filter(Boolean),
-        year: v('#e-y'), pages: +v('#e-p') || null, publisher: v('#e-e'), cover: v('#e-c'),
+        year: v('#e-y'), pages: +v('#e-p') || null, publisher: v('#e-e'), cover: v('#e-c'), check: false,
       });
       await saveBook(b);
       close();

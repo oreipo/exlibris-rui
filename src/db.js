@@ -112,8 +112,14 @@ export async function importBackup(data, { replace = false } = {}) {
     await clear(booksStore);
     cache = new Map();
   }
-  if (data.house) await saveHouse(data.house);
-  if (data.settings) await saveSettings({ ...data.settings, apiKey: settings.apiKey, ordersUrl: settings.ordersUrl });
+  if (data.kind === 'levantamento') {
+    // Levantamento feito noutro iPhone: junta estantes e livros, não mexe no resto
+    const { mergeHouse } = await import('./survey.js');
+    await mergeHouse(data.house);
+  } else {
+    if (data.house) await saveHouse(data.house);
+    if (data.settings) await saveSettings({ ...data.settings, apiKey: settings.apiKey, ordersUrl: settings.ordersUrl });
+  }
   await saveMany(data.books);
   return data.books.length;
 }

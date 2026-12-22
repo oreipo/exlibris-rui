@@ -19,6 +19,7 @@ export function renderLists(el) {
     ['lido', 'Lidos', 'check', c((b) => b.status === 'lido'), ''],
     ['favoritos', 'Favoritos', 'star', c((b) => b.fav), ''],
     ['semsitio', 'Sem sítio', 'pin', c((b) => !b.loc?.room), 'Livros sem estante definida'],
+    ...(c((b) => b.check) ? [['confirmar', 'A confirmar', 'check', c((b) => b.check), 'Lidos de fotos com dúvidas']] : []),
   ];
   el.className = 'screen';
   el.innerHTML = `
@@ -32,6 +33,10 @@ export function renderLists(el) {
           <span class="num" style="font:600 17px var(--serif);color:var(--muted)">${n}</span>${icon('next', 18, 'style="color:#B5B9C4"')}
         </a>`).join('')}
     </div>
+    <a class="card idea-link" href="#/levantamento">
+      <div class="loc-ico" style="background:var(--ink);color:var(--gold)">${icon('camera', 22)}</div>
+      <div style="flex:1"><p style="font:600 18px var(--serif)">Levantamento dos livros</p><p class="small muted">Fotografar todas as estantes e arrumar por temas</p></div>${icon('next', 18)}
+    </a>
     <a class="card idea-link" href="#/ideias">
       <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('spark', 22)}</div>
       <div style="flex:1"><p style="font:600 18px var(--serif)">Ideias para a app</p><p class="small muted">Escreve o que gostavas de ver melhorado</p></div>${icon('next', 18)}

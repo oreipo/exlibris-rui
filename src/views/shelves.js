@@ -86,6 +86,9 @@ export function renderShelves(el, focusId) {
         </div>`;
       }).join('')}
     </div>` : ''}
+    ${bc && inCase.some((b) => !b.loc.shelf) ? `<a class="card" href="#/livros/estante/${bc.id}" style="display:flex;align-items:center;gap:12px;text-decoration:none">
+      <div class="loc-ico">${icon('book')}</div>
+      <div style="flex:1"><p style="font-weight:600">${inCase.filter((b) => !b.loc.shelf).length} livros nesta estante</p><p class="xs muted">Do levantamento ou da arrumação, ainda sem ${grid ? 'cubo' : 'prateleira'}</p></div>${icon('next', 18)}</a>` : ''}
     ${bc ? `
     <div id="shelf-list"></div>
     ` : `<div class="card empty"><p class="hint">Ainda não há estantes nesta divisão.</p><button class="btn" data-manage>Criar estante</button></div>`}
