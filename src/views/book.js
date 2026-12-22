@@ -3,7 +3,7 @@ import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, is
 import { caseSheet } from './shelves.js';
 import { spineColor } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
-import { hasAI } from '../ai.js';
+import { hasAI, readQuotePhoto, fileToJpegB64 } from '../ai.js';
 import { orderSheet } from './orders.js';
 
 export function renderBook(el, id) {
@@ -88,7 +88,7 @@ export function renderBook(el, id) {
       ${(!b.summary || (hasAI() && b.summarySource !== 'ia')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
     </div>
 
-    ${b.quote?.text ? `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${esc(b.quote.text)}</blockquote><figcaption><span>${b.quote.source === 'ia' ? 'Citação sugerida pela IA' : 'Citação escolhida'}</span><button class="link" data-q>Mudar</button></figcaption></figure>` : `<button class="btn light block" data-q>Guardar uma citação deste livro</button>`}
+    ${b.quote?.text ? `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${esc(b.quote.text)}</blockquote><figcaption><span>${b.quote.source === 'ia' ? 'Citação sugerida pela IA' : 'Citação escolhida'}${b.quote.page ? ` · p. ${esc(b.quote.page)}` : ''}</span><button class="link" data-q>Mudar</button></figcaption></figure>` : `<button class="btn light block" data-q>${icon('camera', 18)} Guardar uma citação deste livro</button>`}
 
     ${(b.keywords || []).length ? `
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
@@ -175,12 +175,43 @@ function quoteSheet(b) {
   sheet(`
     <h2 class="title-l">Citação</h2>
     <p class="hint">Aparece de vez em quando no início da biblioteca.</p>
-    <div class="field"><label for="qt">Frase do livro</label><textarea id="qt">${esc(b.quote?.text || '')}</textarea></div>
+    ${hasAI() ? `<label class="btn gold block" style="position:relative;min-height:56px">${icon('camera', 22)} Fotografar a página
+      <input type="file" accept="image/*" capture="environment" data-qphoto style="position:absolute;inset:0;opacity:0" aria-label="Fotografar a página"></label>
+      <p class="xs muted" style="margin-top:-4px">Se sublinhares a frase ou a apontares com o dedo, a app apanha logo essa.</p>
+      <div id="q-opts"></div>`
+    : `<div class="notice">${icon('spark', 18)}<span>Para ler a citação numa foto é preciso ligar a IA nas <a href="#/definicoes" style="font-weight:700">Definições</a>.</span></div>`}
+    <div class="field"><label for="qt">Frase do livro</label><textarea id="qt" placeholder="Escreve ou dita a frase…">${esc(b.quote?.text || '')}</textarea></div>
+    <div class="field"><label for="qp">Página (opcional)</label><input id="qp" inputmode="numeric" value="${esc(b.quote?.page || '')}" style="max-width:120px"></div>
     <div class="row"><button class="btn light" data-rm>Tirar</button><button class="btn" data-ok>Guardar</button></div>
   `, (el, close) => {
+    const ta = el.querySelector('#qt');
+    const opts = el.querySelector('#q-opts');
+    el.querySelector('[data-qphoto]')?.addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      opts.innerHTML = '<div class="card" style="display:flex;gap:12px;align-items:center;box-shadow:none;background:var(--fill)"><span class="spinner"></span><span class="muted">A ler a página…</span></div>';
+      try {
+        const img = await fileToJpegB64(f, 2400, { enhance: true });
+        const r = await readQuotePhoto(img.b64, b);
+        const list = [...new Set([r.marked, ...r.passages].map((t) => (t || '').trim()).filter(Boolean))];
+        if (r.page && !el.querySelector('#qp').value) el.querySelector('#qp').value = r.page;
+        if (!list.length) { opts.innerHTML = '<p class="small muted">Não consegui ler a página. Tenta com mais luz e a página direita.</p>'; return; }
+        if (r.marked) ta.value = r.marked.trim();
+        opts.innerHTML = `<p class="small" style="font-weight:600;margin-bottom:6px">${r.marked ? 'Apanhei a parte marcada. Ou escolhe outra:' : 'Qual destas?'}</p>
+          <div style="display:flex;flex-direction:column;gap:6px">${list.map((t, i) => `<button class="opt q-opt ${ta.value === t ? 'on' : ''}" data-qi="${i}"><span style="flex:1;font:italic 400 15px/1.45 var(--serif);text-align:left">${esc(t)}</span></button>`).join('')}</div>
+          <p class="xs muted" style="margin-top:6px">Depois podes cortar ou corrigir na caixa de baixo.</p>`;
+        opts.querySelectorAll('[data-qi]').forEach((x) => x.onclick = () => {
+          ta.value = list[+x.dataset.qi];
+          opts.querySelectorAll('.q-opt').forEach((y) => y.classList.toggle('on', y === x));
+        });
+      } catch (err) {
+        opts.innerHTML = `<p class="small muted">Não consegui ler a foto: ${esc(err.message)}</p>`;
+      }
+    });
     el.querySelector('[data-ok]').onclick = async () => {
-      const t = el.querySelector('#qt').value.trim();
-      b.quote = t ? { text: t, source: 'rui' } : null;
+      const t = ta.value.trim();
+      const page = el.querySelector('#qp').value.trim();
+      b.quote = t ? { text: t, source: 'rui', ...(page ? { page } : {}) } : null;
       await saveBook(b); close(); toast('Guardado');
     };
     el.querySelector('[data-rm]').onclick = async () => { b.quote = null; await saveBook(b); close(); };

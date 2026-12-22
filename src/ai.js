@@ -107,6 +107,36 @@ export async function readSpines(imageB64, mediaType = 'image/jpeg') {
   return out.books.sort((a, b) => a.cubeRow - b.cubeRow || a.cubeCol - b.cubeCol || a.position - b.position);
 }
 
+// ---------- 1b. Ler uma citação numa foto de página ----------
+const PAGE_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['marked', 'passages', 'page'],
+  properties: {
+    marked: { type: 'string', description: 'Texto sublinhado, marcado, entre parênteses a lápis ou apontado com o dedo, palavra por palavra. Vazio se nada estiver marcado.' },
+    passages: { type: 'array', items: { type: 'string' }, description: 'Até 4 frases ou passagens curtas (máx. 60 palavras cada) desta página que dariam boas citações, palavra por palavra, pela ordem em que aparecem' },
+    page: { type: 'string', description: 'Número da página se aparecer, senão vazio' },
+  },
+};
+
+export async function readQuotePhoto(imageB64, book) {
+  return ask({
+    system: SYSTEM,
+    effort: 'medium',
+    schema: PAGE_SCHEMA,
+    content: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imageB64 } },
+      {
+        type: 'text',
+        text:
+          `Foto de uma página do livro «${book.title}»${book.authors?.length ? ` de ${book.authors.join(', ')}` : ''}. O leitor quer guardar uma citação. ` +
+          'Transcreve exatamente o que está escrito, na língua original, sem traduzir nem corrigir. Junta as palavras cortadas por hífen no fim da linha e tira as quebras de linha. ' +
+          'Se houver texto sublinhado, marcado ou apontado, põe-no em "marked". A foto pode estar torta, escura ou desfocada; não inventes palavras que não se leem.',
+      },
+    ],
+  });
+}
+
 // ---------- 2. Resumo, palavras-chave e temas ----------
 const ENRICH_SCHEMA = {
   type: 'object',
