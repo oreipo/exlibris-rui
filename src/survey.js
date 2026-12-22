@@ -131,3 +131,43 @@ export async function mergeHouse(other) {
   }
   await saveHouse(house);
 }
+
+// Junta um levantamento: estantes que faltam e livros que ainda não estão nesse local
+export async function importSurvey(data) {
+  await ensurePlaces();
+  await mergeHouse(data.house);
+  const added = [];
+  let repeated = 0;
+  for (const raw of data.books) {
+    const b = { ...raw, authors: raw.authors || (raw.author ? [raw.author] : []) };
+    delete b.author;
+    const same = allBooks().find((x) => x.id === b.id || (!x.demo && x.loc?.room === b.loc?.room && (!b.loc?.case || !x.loc?.case || x.loc.case === b.loc.case) && sameBook(x, b)));
+    if (same) { repeated += 1; continue; }
+    const saved = await saveBook({ status: 'porler', color: spineColor(b.title), survey: true, addedVia: 'levantamento', ...b });
+    added.push(saved.id);
+  }
+  fillDetails(added);
+  return { added: added.length, repeated };
+}
+
+// Capa, ISBN, ano e editora a partir do Google Books, em segundo plano; depois resumo e temas
+const n = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').trim();
+export async function fillDetails(ids) {
+  for (const id of ids) {
+    const b = allBooks().find((x) => x.id === id);
+    if (!b) continue;
+    if (!b.cover || !b.isbn) {
+      try {
+        const m = (await byTitleAuthor(b.title, (b.authors || [])[0] || '')).find((r) => n(r.title).includes(n(b.title)) || n(b.title).includes(n(r.title)));
+        if (m) {
+          const cur = allBooks().find((x) => x.id === id);
+          for (const k of ['cover', 'isbn', 'year', 'publisher', 'pages', 'description', 'subjects', 'lang']) if (!cur[k] && m[k]) cur[k] = m[k];
+          if (!cur.authors?.length && m.authors?.length) cur.authors = m.authors;
+          await saveBook(cur);
+        }
+      } catch { /* sem rede: fica para depois */ }
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+  queueEnrich(ids);
+}

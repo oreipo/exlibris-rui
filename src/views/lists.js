@@ -65,6 +65,11 @@ export function renderLists(el) {
     if (!f) return;
     try {
       const data = JSON.parse(await f.text());
+      if (data.kind === 'levantamento') {
+        const r = await importBackup(data);
+        toast(`Juntados ${r.added} livros${r.repeated ? ` (${r.repeated} já cá estavam)` : ''}`);
+        return;
+      }
       const replace = allBooks().length ? await confirmSheet('Repor cópia', `A cópia tem ${data.books?.length || 0} livros. Queres substituir os ${allBooks().length} que estão agora na app? Se disseres que não, são juntados.`, 'Substituir') : true;
       const n = await importBackup(data, { replace });
       toast(`${n} livros repostos`);

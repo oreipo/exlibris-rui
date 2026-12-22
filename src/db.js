@@ -108,15 +108,16 @@ export async function importBackup(data, { replace = false } = {}) {
   if (!data || data.app !== 'exlibris-rui' || !Array.isArray(data.books)) {
     throw new Error('Este ficheiro não parece ser uma cópia da biblioteca.');
   }
+  if (data.kind === 'levantamento') {
+    // Levantamento (feito noutro telemóvel ou a partir de fotos): junta estantes e livros sem repetir
+    const { importSurvey } = await import('./survey.js');
+    return importSurvey(data);
+  }
   if (replace) {
     await clear(booksStore);
     cache = new Map();
   }
-  if (data.kind === 'levantamento') {
-    // Levantamento feito noutro iPhone: junta estantes e livros, não mexe no resto
-    const { mergeHouse } = await import('./survey.js');
-    await mergeHouse(data.house);
-  } else {
+  {
     if (data.house) await saveHouse(data.house);
     if (data.settings) await saveSettings({ ...data.settings, apiKey: settings.apiKey, ordersUrl: settings.ordersUrl });
   }

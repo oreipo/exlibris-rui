@@ -85,9 +85,8 @@ function draw(el) {
     if (!f) return;
     try {
       const data = JSON.parse(await f.text());
-      const before = allBooks().length;
-      await importBackup(data, { replace: false });
-      toast(`Juntados ${allBooks().length - before} livros novos`);
+      const r = await importBackup(data, { replace: false });
+      toast(r?.added !== undefined ? `Juntados ${r.added} livros${r.repeated ? ` (${r.repeated} já cá estavam)` : ''}` : 'Juntado');
       draw(el);
     } catch (err) { toast(err.message || 'Ficheiro inválido'); }
   };
