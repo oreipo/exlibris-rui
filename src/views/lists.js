@@ -2,7 +2,7 @@ import { library, wishlist, getSettings, saveSettings, exportBackup, importBacku
 import { esc, icon, toast, download, locText, statusLabel, confirmSheet, authorLine } from '../ui.js';
 import { orders } from './orders.js';
 import { queueEnrich, needsEnrich, queueLength } from '../enrich.js';
-import { hasAI } from '../ai.js';
+import { hasAI, testKey } from '../ai.js';
 import { hasDemo, loadDemo, clearDemo } from '../demo.js';
 import { SPLASHES } from './splash.js';
 import { myPhotos, addPhotos, removePhoto, BUNDLED, DEFAULT_CREDIT } from '../photos.js';
@@ -100,6 +100,8 @@ export function renderSettings(el) {
         </select></div>
       <div class="field"><label for="gkey">Chave do Google Books (opcional, só se as pesquisas falharem muito)</label><input id="gkey" type="password" autocomplete="off" value="${esc(s.googleKey || '')}"></div>
       <button class="btn block" data-savekey>Guardar</button>
+      ${hasAI() ? `<button class="btn light block" data-testkey>${icon('spark', 18)} Testar a chave</button>` : ''}
+      ${s.aiError ? `<p class="small" style="color:#B3261E">Último problema da IA: ${esc(s.aiError.msg)}</p>` : ''}
       ${hasAI() && missing ? `<button class="btn light block" data-all>${icon('spark', 18)} Fazer resumos dos ${missing} livros que faltam</button>` : ''}
       ${queueLength() ? `<p class="small muted">${queueLength()} livros na fila…</p>` : ''}
     </div>
@@ -131,6 +133,18 @@ export function renderSettings(el) {
     if (hasAI()) queueEnrich(library().filter(needsEnrich).map((b) => b.id));
     renderSettings(el);
   };
+  el.querySelector('[data-testkey]')?.addEventListener('click', async (e) => {
+    e.target.disabled = true; e.target.textContent = 'A testar…';
+    try {
+      await testKey();
+      await saveSettings({ aiError: null });
+      toast('A chave funciona. Os resumos vão sendo feitos.', 3500);
+      queueEnrich(library().filter(needsEnrich).map((b) => b.id));
+    } catch (err) {
+      await saveSettings({ aiError: { msg: err.message, at: Date.now() } });
+    }
+    renderSettings(el);
+  });
   el.querySelector('[data-all]')?.addEventListener('click', () => {
     queueEnrich(library().filter(needsEnrich).map((b) => b.id));
     toast('A tratar dos resumos em segundo plano');

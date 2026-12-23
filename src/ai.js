@@ -15,11 +15,13 @@ async function ask({ content, schema, effort = 'low', maxTokens = 16000, system 
   const { model } = getSettings();
   let res;
   try {
+    const m = model || 'claude-opus-5-5';
+    // O Haiku não tem modelo de recurso no servidor: só Opus/Sonnet levam "fallbacks"
+    const fb = /haiku/.test(m) ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
     res = await client().beta.messages.parse({
-      model: model || 'claude-opus-5-5',
+      model: m,
       max_tokens: maxTokens,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      ...fb,
       system,
       output_config: { effort, format: betaJSONSchemaOutputFormat(schema) },
       messages: [{ role: 'user', content }],
@@ -34,6 +36,9 @@ async function ask({ content, schema, effort = 'low', maxTokens = 16000, system 
 }
 
 function friendlyError(e) {
+  const msg = String(e?.message || '');
+  if (/credit balance/i.test(msg)) return 'A conta da IA não tem créditos. Carrega créditos em console.anthropic.com (Plans & Billing).';
+  if (e instanceof Anthropic.NotFoundError) return 'Este modelo não está disponível para esta chave. Experimenta outro modelo nas Definições.';
   if (e instanceof Anthropic.AuthenticationError) return 'A chave da IA não é válida. Confirma-a nas Definições.';
   if (e instanceof Anthropic.PermissionDeniedError) return 'A chave da IA não tem permissão para este modelo.';
   if (e instanceof Anthropic.RateLimitError) return 'Muitos pedidos seguidos. Espera um minuto e tenta outra vez.';
@@ -358,4 +363,15 @@ export async function fileToJpegB64(file, maxSide = 1800, { enhance = false } = 
   ctx.drawImage(bmp, 0, 0, w, h);
   const url = canvas.toDataURL('image/jpeg', 0.85);
   return { b64: url.split(',')[1], url };
+}
+
+// Pedido mínimo para confirmar que a chave funciona
+export async function testKey() {
+  const out = await ask({
+    effort: 'low',
+    maxTokens: 2000,
+    schema: { type: 'object', additionalProperties: false, required: ['ok'], properties: { ok: { type: 'string' } } },
+    content: [{ type: 'text', text: 'Responde com ok = "sim".' }],
+  });
+  return out.ok;
 }

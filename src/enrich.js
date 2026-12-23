@@ -1,3 +1,4 @@
+import { getSettings, saveSettings } from './db.js';
 // Fila em segundo plano: completar resumos, palavras-chave e temas de cada livro.
 import { getBook, saveBook, library } from './db.js';
 import { fetchDescription, searchGoogle } from './books.js';
@@ -62,9 +63,11 @@ async function run() {
         b.keywords = b.keywords?.length ? b.keywords : (b.subjects || []).filter(isPortuguese).slice(0, 8);
       }
       status.delete(id);
+      if (getSettings().aiError) saveSettings({ aiError: null });
       await saveBook(b);
     } catch (e) {
       status.set(id, `erro: ${e.message}`);
+      saveSettings({ aiError: { msg: e.message, at: Date.now() } });
       // Erro de chave/ligação: parar a fila para não gastar pedidos.
       if (/chave|ligação|permissão/i.test(e.message)) { queue.length = 0; }
       await saveBook(b);

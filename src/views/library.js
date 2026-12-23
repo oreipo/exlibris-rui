@@ -115,6 +115,7 @@ export function renderLibrary(el) {
     ${orders().length ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none">
       <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('gift')}</div>
       <div style="flex:1"><p style="font-weight:600">${orders().length} ${orders().length === 1 ? 'encomenda' : 'encomendas'} a caminho</p><p class="xs muted">${esc(orders().map((b) => b.title).slice(0, 2).join(' · '))}</p></div>${icon('next', 18)}</a>` : ''}
+    ${getSettings().aiError && Date.now() - getSettings().aiError.at < 864e5 ? `<a class="card" href="#/definicoes" style="display:block;text-decoration:none;border:1px solid #E8B4AE;background:#FFF4F2"><p class="small" style="font-weight:600;color:#B3261E">Os resumos não estão a ser feitos</p><p class="xs muted">${esc(getSettings().aiError.msg)} Toca para ver nas Definições.</p></a>` : ''}
     ${total >= 3 ? `<section id="lib-nov" hidden>
       <div class="section-h" style="margin-bottom:10px"><div><p class="eyebrow">Acabados de sair</p><h2 style="margin-top:2px">Novidades para ti</h2></div><a class="link" href="#/descobrir">Ver tudo</a></div>
       <div id="lib-nov-list"></div>
