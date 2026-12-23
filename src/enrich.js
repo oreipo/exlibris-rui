@@ -19,6 +19,7 @@ export function allThemes() {
 
 export function needsEnrich(b) {
   if (b.wish || b.demo) return false;
+  if (b.summarySource === 'rui') return false; // escrito à mão: não mexer
   if (!b.summary) return true;
   if (b.summarySource !== 'ia' && !isPortuguese(b.summary)) return true;
   return hasAI() && (b.summarySource !== 'ia' || b.quote === undefined);
@@ -48,13 +49,14 @@ async function run() {
       if (!b.description) b.description = await fetchDescription(b);
       if (hasAI()) {
         const out = await enrich(b, allThemes().map(([t]) => t));
+        const mine = b.summarySource === 'rui';
         Object.assign(b, {
-          summary: out.summary,
+          summary: mine ? b.summary : out.summary,
           keywords: out.keywords,
           themes: out.themes,
           genre: out.genre,
           quote: out.quote?.trim() ? { text: out.quote.trim(), source: 'ia' } : (b.quote?.source === 'rui' ? b.quote : null),
-          summarySource: 'ia',
+          summarySource: mine ? 'rui' : 'ia',
         });
       } else if (!b.summary || !isPortuguese(b.summary)) {
         const pt = await portugueseSummary(b);

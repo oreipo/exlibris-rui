@@ -23,6 +23,7 @@ export function renderBook(el, id) {
       <div class="hero-bar">
         <button class="icon-btn" aria-label="Voltar" data-back>${icon('back')}</button>
         <div style="display:flex;gap:8px">
+          <button class="icon-btn" aria-label="Editar livro" data-edit>${icon('pen', 20)}</button>
           <button class="icon-btn" aria-label="${b.fav ? 'Tirar dos favoritos' : 'Marcar como favorito'}" aria-pressed="${!!b.fav}" data-fav style="color:${b.fav ? '#EDBE63' : '#fff'}">${b.fav ? icon('star', 20) : icon('star', 20, 'fill="none"')}</button>
           <button class="icon-btn" aria-label="Mais opções" data-more>${icon('dots', 20)}</button>
         </div>
@@ -85,13 +86,13 @@ export function renderBook(el, id) {
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
       <div class="section-h">
         <h2 style="font-size:21px">Resumo</h2>
-        ${b.summarySource === 'ia' ? `<span class="ai-badge">${icon('spark', 14)} Gerado por IA</span>` : b.summarySource === 'editora' ? '<span class="ai-badge" style="background:var(--fill);color:var(--muted)">Da editora</span>' : b.summarySource === 'traduzido' ? '<span class="ai-badge" style="background:var(--fill);color:var(--muted)">Traduzido automaticamente</span>' : ''}
+        ${b.summarySource === 'ia' ? `<span class="ai-badge">${icon('spark', 14)} Gerado por IA</span>` : b.summarySource === 'editora' ? '<span class="ai-badge" style="background:var(--fill);color:var(--muted)">Da editora</span>' : b.summarySource === 'traduzido' ? '<span class="ai-badge" style="background:var(--fill);color:var(--muted)">Traduzido automaticamente</span>' : b.summarySource === 'rui' ? '<span class="ai-badge" style="background:var(--fill);color:var(--muted)">Escrito à mão</span>' : ''}
       </div>
       ${b.summary ? `<p class="summary">${esc(b.summary).replace(/\n+/g, '<br><br>')}</p>`
         : enr === 'a tratar' ? '<div style="display:flex;gap:10px;align-items:center"><span class="spinner"></span><span class="muted small">A preparar o resumo…</span></div>'
         : enr?.startsWith('erro') ? `<p class="hint">Não foi possível gerar o resumo: ${esc(enr.slice(6))}</p>`
         : `<p class="hint">Ainda sem resumo em português.</p>`}
-      ${(!b.summary || (hasAI() && b.summarySource !== 'ia')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
+      ${(!b.summary || (hasAI() && b.summarySource !== 'ia' && b.summarySource !== 'rui')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
     </div>
 
     ${b.quote?.text ? `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${esc(b.quote.text)}</blockquote><figcaption><span>${b.quote.source === 'ia' ? 'Citação sugerida pela IA' : 'Citação escolhida'}${b.quote.page ? ` · p. ${esc(b.quote.page)}` : ''}</span><button class="link" data-q>Mudar</button></figcaption></figure>` : `<button class="btn light block" data-q>${icon('camera', 18)} Guardar uma citação deste livro</button>`}
@@ -150,6 +151,7 @@ export function renderBook(el, id) {
       renderBook(el, id);
     } catch { toast('Não consegui usar esta foto'); }
   });
+  el.querySelector('[data-edit]')?.addEventListener('click', () => editSheet(b));
   el.querySelector('[data-lend]')?.addEventListener('click', () => lendSheet(b));
   el.querySelector('[data-return]')?.addEventListener('click', () => save({ loan: null, loanHistory: [...(b.loanHistory || []), { ...b.loan, back: Date.now() }] }, 'Devolvido. Bem-vindo a casa!'));
   el.querySelector('[data-enrich]')?.addEventListener('click', () => { queueEnrich([b.id], { force: true }); setTimeout(() => location.hash === `#/livro/${b.id}` && renderBook(el, id), 50); });
@@ -171,7 +173,7 @@ function moreSheet(b) {
   sheet(`
     <h2 class="title-l">${esc(b.title)}</h2>
     ${!b.wish && !b.loan?.to ? `<button class="btn light block" data-a="lend">${icon('hand', 20)} Emprestar…</button>` : ''}
-    <button class="btn light block" data-a="edit">${icon('pen', 20)} Corrigir dados</button>
+    <button class="btn light block" data-a="edit">${icon('pen', 20)} Editar livro</button>
     <button class="btn light block" data-a="enrich">${icon('refresh', 20)} Refazer resumo e temas</button>
     <button class="btn danger block" data-a="del">${icon('trash', 20)} Apagar livro</button>
   `, (el, close) => {
@@ -260,7 +262,7 @@ function lendSheet(b) {
 
 function editSheet(b) {
   sheet(`
-    <h2 class="title-l">Corrigir dados</h2>
+    <h2 class="title-l">Editar livro</h2>
     <div class="field"><label for="e-t">Título</label><input id="e-t" value="${esc(b.title)}"></div>
     <div class="field"><label for="e-a">Autor(es), separados por vírgula</label><input id="e-a" value="${esc(authorLine(b))}"></div>
     <div class="row">
@@ -268,6 +270,7 @@ function editSheet(b) {
       <div class="field"><label for="e-p">Páginas</label><input id="e-p" inputmode="numeric" value="${esc(b.pages || '')}"></div>
     </div>
     <div class="field"><label for="e-e">Editora</label><input id="e-e" value="${esc(b.publisher || '')}"></div>
+    <div class="field"><label for="e-s">Resumo</label><textarea id="e-s" rows="7">${esc(b.summary || '')}</textarea></div>
     <div class="field"><label for="e-c">Endereço da capa (opcional)</label><input id="e-c" value="${esc(b.cover || '')}"></div>
     <button class="btn block" data-ok>Guardar</button>
   `, (el, close) => {
@@ -277,7 +280,11 @@ function editSheet(b) {
         title: v('#e-t') || b.title,
         authors: v('#e-a').split(',').map((s) => s.trim()).filter(Boolean),
         year: v('#e-y'), pages: +v('#e-p') || null, publisher: v('#e-e'), cover: v('#e-c'), check: false,
+        edited: true,
       });
+      // Resumo escrito ou corrigido à mão: a IA e as pesquisas já não lhe mexem
+      const sum = v('#e-s');
+      if (sum !== (b.summary || '').trim()) Object.assign(b, { summary: sum, summarySource: sum ? 'rui' : null });
       await saveBook(b);
       close();
       toast('Guardado');
