@@ -44,8 +44,6 @@ const routes = [
 ];
 
 let current = null;
-// Último ecrã antes de fechar (lido antes de qualquer navegação)
-const LAST = (() => { try { return JSON.parse(localStorage.getItem('exl-last') || 'null'); } catch { return null; } })();
 
 function tabbar(active) {
   const t = (id, label, ic) => `<a href="#/${id}" class="tab ${active === id ? 'on' : ''}" ${active === id ? 'aria-current="page"' : ''}>${icon(ic, 24)}<span>${label}</span></a>`;
@@ -111,15 +109,28 @@ async function start() {
     if (!hasDemo()) await loadDemo();
     location.replace('#/biblioteca');
   }
-  // Ao abrir: mostrar sempre a abertura com a dedicatória e, ao entrar, voltar ao ecrã onde se estava (até 12 horas)
+  // Ao abrir: mostrar sempre a abertura com a dedicatória e uma foto nova
   if (!location.hash.startsWith('#/ligar') && !location.hash.includes('abertura')) {
-    let resume = '#/biblioteca';
-    if (LAST?.hash && Date.now() - LAST.at < 12 * 3600 * 1000) resume = LAST.hash;
-    if (location.hash && location.hash !== '#/biblioteca') resume = location.hash;
+    // Depois da abertura vai sempre para a Biblioteca (pedido do Vasco)
+    const resume = '#/biblioteca';
     try { sessionStorage.setItem('exl-resume', resume); } catch { /* */ }
     location.replace('#/abertura');
   }
   route();
+  // Voltar à app depois de a fechar (ficou em segundo plano): abertura outra vez e depois a Biblioteca.
+  // Só se esteve fora mais de 2 minutos, para não interromper quem foi à câmara, às fotos ou à partilha,
+  // e nunca a meio de adicionar livros ou com uma janela aberta (pode haver texto por guardar).
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    const away = hiddenAt && Date.now() - hiddenAt > 2 * 60 * 1000;
+    hiddenAt = 0;
+    const busy = /^#\/(adicionar|rever|abertura|levantamento)/.test(location.hash) || document.querySelector('.sheet, .sheet-wrap, dialog[open]');
+    if (away && !busy) {
+      try { sessionStorage.setItem('exl-resume', '#/biblioteca'); } catch { /* */ }
+      location.hash = '#/abertura';
+    }
+  });
   // Encomendas automáticas: ao abrir, de 30 em 30 minutos, e ao voltar à app
   if (autoOn()) syncOrders({ quiet: false });
   setInterval(() => syncOrders({ quiet: false }), 30 * 60 * 1000);
