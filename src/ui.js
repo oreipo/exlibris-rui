@@ -124,3 +124,6 @@ export function download(name, text, type = 'application/json') {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
+
+/** Ordem alfabética portuguesa, sem ligar a maiúsculas nem acentos. */
+export const byPt = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });

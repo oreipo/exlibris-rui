@@ -1,5 +1,5 @@
 import { library, wishlist, allBooks, saveBook } from '../db.js';
-import { esc, icon, cover, authorLine, toast } from '../ui.js';
+import { esc, icon, cover, authorLine, toast, byPt } from '../ui.js';
 import { byTitleAuthor, searchGoogle, sameBook, spineColor } from '../books.js';
 import { hasAI, suggest } from '../ai.js';
 import { allThemes } from '../enrich.js';
@@ -55,7 +55,7 @@ async function loadFree() {
 
 export function renderDiscover(el) {
   const lib = library();
-  const themes = allThemes().slice(0, 10).map(([t]) => t);
+  const themes = allThemes().slice(0, 12).map(([t]) => t).sort(byPt);
   const authors = topAuthors(6);
   el.className = 'screen';
   el.innerHTML = `
@@ -73,6 +73,7 @@ export function renderDiscover(el) {
     ${themes.length ? `<div class="chips" role="group" aria-label="Temas">
       <button class="pill ${!theme ? 'gold-on' : ''}" data-theme="">Para ti</button>
       ${themes.map((t) => `<button class="pill ${theme === t ? 'gold-on' : ''}" data-theme="${esc(t)}">${esc(t)}</button>`).join('')}
+      <a class="pill" href="#/temas">Todos os temas ${icon('next', 14)}</a>
     </div>` : ''}
     <div id="sug"><div class="card" style="display:flex;gap:12px;align-items:center"><span class="spinner"></span><span class="muted">À procura de livros para ti…</span></div></div>
     ${authors.length && !theme ? `

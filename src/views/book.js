@@ -1,5 +1,5 @@
 import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettings, newId } from '../db.js';
-import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid } from '../ui.js';
+import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, norm, byPt } from '../ui.js';
 import { caseSheet } from './shelves.js';
 import { spineColor } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
@@ -109,7 +109,7 @@ export function renderBook(el, id) {
     <div class="card" style="display:flex;flex-direction:column;gap:4px">
       <h2 style="font-size:19px;margin-bottom:4px">Temas</h2>
       <p class="xs muted" style="margin-bottom:4px">Toca num tema para ver os outros livros da biblioteca com ele.</p>
-      ${b.themes.map((t) => {
+      ${[...b.themes].sort(byPt).map((t) => {
         const n = themeCounts.get(t) || 1;
         return `<a class="theme-row" href="#/livros/tema/${encodeURIComponent(t)}" style="text-decoration:none">
           <span style="width:46%;font-weight:600;font-size:14px">${esc(t)}</span>
@@ -282,8 +282,8 @@ function editSheet(b) {
     </div>
     <div class="field"><label for="e-e">Editora</label><input id="e-e" value="${esc(b.publisher || '')}"></div>
     <div class="field"><label>Temas</label>
+      <div style="display:flex;gap:8px;margin-bottom:8px"><input id="e-nt" type="search" placeholder="Procurar ou escrever um tema novo…" style="flex:1" autocomplete="off"><button class="btn light" data-addth type="button">Juntar</button></div>
       <div class="theme-pick" id="e-th"></div>
-      <div style="display:flex;gap:8px;margin-top:8px"><input id="e-nt" placeholder="Outro tema…" style="flex:1"><button class="btn light" data-addth type="button">Juntar</button></div>
     </div>
     <div class="field"><label for="e-s">Resumo</label><textarea id="e-s" rows="7">${esc(b.summary || '')}</textarea></div>
     <div class="field"><label for="e-c">Endereço da capa (opcional)</label><input id="e-c" value="${esc(b.cover || '')}"></div>
@@ -291,10 +291,13 @@ function editSheet(b) {
   `, (el, close) => {
     // Temas: os já usados na biblioteca (os deste livro primeiro) e os novos que se juntarem
     const chosen = new Set(b.themes || []);
-    const options = [...new Set([...(b.themes || []), ...allThemes().map(([t]) => t)])];
+    const options = [...new Set([...(b.themes || []), ...allThemes().map(([t]) => t)])].sort(byPt);
     const box = el.querySelector('#e-th');
     const drawThemes = () => {
-      box.innerHTML = options.map((t, i) => `<button type="button" class="pill ${chosen.has(t) ? 'on' : ''}" data-th="${i}">${esc(t)}</button>`).join('') || '<p class="xs muted">Ainda não há temas. Escreve um em baixo.</p>';
+      const f = norm(el.querySelector('#e-nt').value);
+      // Os escolhidos primeiro, depois os outros; tudo por ordem alfabética
+      const shown = options.map((t, i) => [t, i]).filter(([t]) => !f || norm(t).includes(f)).sort((a, b) => (chosen.has(b[0]) - chosen.has(a[0])) || byPt(a[0], b[0]));
+      box.innerHTML = shown.map(([t, i]) => `<button type="button" class="pill ${chosen.has(t) ? 'on' : ''}" data-th="${i}">${esc(t)}</button>`).join('') || `<p class="xs muted">${f ? 'Nenhum tema com esse nome. Toca em Juntar para o criar.' : 'Ainda não há temas. Escreve um em cima.'}</p>`;
       box.querySelectorAll('[data-th]').forEach((x) => x.onclick = () => { const t = options[+x.dataset.th]; chosen.has(t) ? chosen.delete(t) : chosen.add(t); drawThemes(); });
     };
     drawThemes();
@@ -303,12 +306,13 @@ function editSheet(b) {
       const t = inp.value.trim().replace(/^./, (c) => c.toUpperCase());
       if (!t) return;
       const same = options.find((o) => o.toLowerCase() === t.toLowerCase());
-      if (!same) options.unshift(t);
+      if (!same) { options.push(t); options.sort(byPt); }
       chosen.add(same || t);
       inp.value = '';
       drawThemes();
     };
     el.querySelector('[data-addth]').onclick = addTheme;
+    el.querySelector('#e-nt').oninput = drawThemes;
     el.querySelector('#e-nt').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addTheme(); } };
     el.querySelector('[data-ok]').onclick = async () => {
       const v = (id) => el.querySelector(id).value.trim();
