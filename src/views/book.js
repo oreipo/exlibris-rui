@@ -5,6 +5,7 @@ import { spineColor, coverCandidates } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
 import { hasAI, readQuotePhoto, fileToJpegB64 } from '../ai.js';
 import { orderSheet } from './orders.js';
+import { editSavedQuote } from '../quoteedit.js';
 
 export function renderBook(el, id) {
   const b = getBook(id);
@@ -95,7 +96,7 @@ export function renderBook(el, id) {
       ${(!b.summary || (hasAI() && b.summarySource !== 'ia' && b.summarySource !== 'rui')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
     </div>
 
-    ${myQuotes(b).map((q, i) => `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${quoteHtml(q.text)}</blockquote><figcaption><span>Citação escolhida${q.page ? ` · p. ${esc(q.page)}` : ''}${q.chapter ? ` · ${esc(q.chapter)}` : ''}</span><button class="link" data-qrm="${i}">Apagar</button></figcaption></figure>`).join('')}
+    ${myQuotes(b).map((q, i) => `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${quoteHtml(q.text)}</blockquote><figcaption><span>Citação escolhida${q.page ? ` · p. ${esc(q.page)}` : ''}${q.chapter ? ` · ${esc(q.chapter)}` : ''}</span><button class="link" data-qed="${i}">Editar</button></figcaption>${q.themes?.length ? `<p class="nq-foot" style="margin-top:6px">${q.themes.map((th) => `<em class="tag">${esc(th)}</em>`).join('')}</p>` : ''}</figure>`).join('')}
     ${b.quote?.text && b.quote.source === 'ia' ? `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${esc(b.quote.text)}</blockquote><figcaption><span>Citação sugerida pela IA</span></figcaption></figure>` : ''}
     <button class="btn light block" data-q>${icon('camera', 18)} ${myQuotes(b).length ? 'Guardar outra citação' : 'Guardar uma citação deste livro'}</button>
 
@@ -159,12 +160,7 @@ export function renderBook(el, id) {
   el.querySelector('[data-return]')?.addEventListener('click', () => save({ loan: null, loanHistory: [...(b.loanHistory || []), { ...b.loan, back: Date.now() }] }, 'Devolvido. Bem-vindo a casa!'));
   el.querySelector('[data-enrich]')?.addEventListener('click', () => { queueEnrich([b.id], { force: true }); setTimeout(() => location.hash === `#/livro/${b.id}` && renderBook(el, id), 50); });
   el.querySelector('[data-q]').onclick = () => quoteSheet(b);
-  el.querySelectorAll('[data-qrm]').forEach((x) => x.onclick = async () => {
-    const list = myQuotes(b);
-    list.splice(+x.dataset.qrm, 1);
-    await saveBook({ ...getBook(b.id), quotes: list, quote: b.quote?.source === 'rui' ? null : b.quote });
-    toast('Citação apagada');
-  });
+  el.querySelectorAll('[data-qed]').forEach((x) => x.onclick = () => editSavedQuote(b.id, +x.dataset.qed, () => renderBook(el, id)));
   el.querySelector('#notes').addEventListener('change', (e) => save({ notes: e.target.value }, 'Notas guardadas'));
   el.querySelector('[data-bought]')?.addEventListener('click', async () => {
     const loc = await pickLocation(null, { title: 'Onde vai ficar?' });

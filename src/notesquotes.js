@@ -1,17 +1,18 @@
 // Citações das Notas do telemóvel: o Rui cola uma nota (ou várias) e a app separa as citações,
 // com página e capítulo, e junta-as ao livro certo. Sem IA: o texto fica tal como ele o guardou.
-import { allBooks, library, saveBook, deleteBook, getBook, quoteBooks } from './db.js';
+import { allBooks, library, saveBook, deleteBook, getBook, quoteBooks, getSettings } from './db.js';
 import { sameBook, spineColor } from './books.js';
 import { norm as base } from './ui.js';
 
 const norm = (s) => base(s).replace(/[^a-z0-9]+/g, ' ').trim();
 
 const PAGE = /^\s*\(\s*(?:p(?:ág|ag)?\.?\s*)?(\d{1,4})\s*\)\s*(.*)$/i; // (53) texto · (p. 53) texto
-const BARE = /^\s*(?:p(?:ág|ag)?\.?\s*)?(\d{1,4})\s*$/i; // 108 sozinho numa linha
+const BARE = /^\s*(?:p(?:ág|ag)?\.?\s*)?(\d{1,3})\s*$/i; // 108 sozinho numa linha (4 algarismos seria um ano)
 const CAP = /^\s*\(\s*(cap(?:[íi]tulo)?\.?\s*.*?)\s*\)\s*$/i; // (Cap Maravilhoso intelecto humano)
 const HEAD = /^\s*cita[çc](?:[õo]es|[ãa]o)\b/i; // Citações do Livro … / Autor
 
-const letters = (s) => (s.match(/[\p{L}\p{N}]/gu) || []).length;
+const letters = (s) => (String(s || '').match(/[\p{L}\p{N}]/gu) || []).length;
+export const letterCount = letters;
 
 function parseHeader(line) {
   let s = line.replace(HEAD, '').replace(/^\s*(d[oa]s?|de)\s+/i, '').trim();
@@ -96,19 +97,23 @@ export function findBook(title, author) {
 export function existingKeys(book) {
   if (!book) return new Set();
   const list = [...(book.quotes || []), ...(book.quote?.text ? [book.quote] : [])];
-  return new Set(list.map((q) => qkey(q.text)));
+  // A chave do texto original conta também: uma citação editada não volta ao colar a mesma nota
+  return new Set(list.flatMap((q) => [qkey(q.text), q.origKey].filter(Boolean)));
 }
 
 export function quoteKey(text) { return qkey(text); }
 /** Todas as citações já guardadas, de qualquer livro (para não repetir ao colar a mesma nota). */
-export function allQuoteKeys() { return new Set(quoteBooks().flatMap((b) => [...existingKeys(b)])); }
+export function allQuoteKeys() { return new Set([...quoteBooks().flatMap((b) => [...existingKeys(b)]), ...(getSettings().deletedQuotes || [])]); }
 
 /** Guarda as citações escolhidas. Sem livro na biblioteca: fica um registo só de citações (não aparece como livro dele). */
 export async function saveNoteQuotes({ book, title, author, quotes }) {
   let target = book ? getBook(book.id) : allBooks().find((b) => b.quotesOnly && sameBook(b, { title, authors: author ? [author] : [] }));
   if (!target) target = { title, authors: author ? [author] : [], quotesOnly: true, color: spineColor(title), quotes: [] };
   const keys = existingKeys(target);
-  const fresh = quotes.filter((q) => !keys.has(qkey(q.text))).map((q, i) => ({ text: q.text, page: q.page || '', chapter: q.chapter || '', source: 'rui', from: 'notas', at: Date.now() - i }));
+  const fresh = quotes.filter((q) => !keys.has(qkey(q.text)) && !keys.has(q.origKey)).map((q, i) => ({
+    text: q.text, page: q.page || '', chapter: q.chapter || '', themes: q.themes || [], source: 'rui', from: 'notas',
+    origKey: q.origKey || qkey(q.text), ...(q.edited ? { edited: true } : {}), at: Date.now() - i,
+  }));
   if (!fresh.length) return 0;
   await saveBook({ ...target, quotes: [...(target.quotes || []), ...fresh] });
   return fresh.length;
@@ -133,7 +138,9 @@ export async function adoptLooseQuotes() {
 export function excerpt(text, max = 220) {
   const t = String(text || '').replace(/\s*\n\s*/g, ' ').trim();
   if (t.length <= max) return { text: t, cut: false };
-  const sentences = t.match(/[^.!?…]+[.!?…]+[»"”]?/g) || [];
+  // Não partir em abreviaturas (Dr., Dra., Sr., p., etc.)
+  const safe = t.replace(/\b(Dra?|Sra?|Srs|Prof|Profa|Exma?|St|Sto|Sta|p|pp|cap|etc|vs|n\.?º)\./gi, '$1\u2024');
+  const sentences = (safe.match(/[^.!?…]+[.!?…]+[»"”]?/g) || []).map((s) => s.replace(/\u2024/g, '.'));
   const good = sentences.map((s) => s.trim().replace(/^[-–—~»"“]\s*/, '')).find((s) => s.length >= 40 && s.length <= max);
   if (good) return { text: good, cut: true };
   return { text: t.slice(0, max).replace(/\s+\S*$/, '') + '…', cut: true };

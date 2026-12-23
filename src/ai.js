@@ -411,3 +411,66 @@ export async function findNewReleases({ profile, today }) {
   try { out = JSON.parse(json); } catch { throw new Error('A IA respondeu num formato inesperado.'); }
   return (out.books || []).filter((b) => b?.title && b?.author);
 }
+
+// ---------- Citações das Notas com formato estranho (só quando o Rui toca no botão) ----------
+const NOTES_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['groups'],
+  properties: {
+    groups: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['title', 'author', 'quotes'],
+        properties: {
+          title: { type: 'string', description: 'Título do livro, como aparece na nota (vazio se não disser)' },
+          author: { type: 'string', description: 'Autor, como aparece na nota (vazio se não disser)' },
+          quotes: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['page', 'chapter', 'text'],
+              properties: {
+                page: { type: 'string', description: 'Página indicada antes da citação, só o número (vazio se não houver)' },
+                chapter: { type: 'string', description: 'Capítulo em que a citação está, se a nota o disser (vazio se não)' },
+                text: { type: 'string', description: 'O texto da citação COPIADO EXATAMENTE, palavra por palavra, com as mesmas mudanças de linha' },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+export async function splitNotesAI(text) {
+  const out = await ask({
+    system: SYSTEM,
+    effort: 'low',
+    schema: NOTES_SCHEMA,
+    maxTokens: 16000,
+    content: [{ type: 'text', text: `Isto é uma ou mais notas de telemóvel com citações de livros, copiadas pelo leitor. Separa-as em citações, por livro, com a página e o capítulo quando a nota os indicar.\n\nRegras: copia o texto de cada citação EXATAMENTE como está, sem resumir, sem traduzir, sem corrigir o estilo e sem deixar nada de fora. Só podes juntar uma palavra partida no fim da linha (ex.: "prova-\\nvelmente" → "provavelmente"). Os números de página e os títulos de capítulo não fazem parte do texto da citação.\n\n<notas>\n${text}\n</notas>` }],
+  });
+  return out.groups || [];
+}
+
+// Temas para as citações de uma nota (um só pedido por nota)
+const QTHEMES_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['items'],
+  properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['n', 'themes'], properties: {
+    n: { type: 'integer', description: 'Número da citação' },
+    themes: { type: 'array', items: { type: 'string' }, description: '1 a 3 temas curtos em português de Portugal, de preferência da lista dada' },
+  } } } },
+};
+
+export async function suggestQuoteThemes({ book, quotes, themes }) {
+  const list = quotes.map((q, i) => `${i}. ${q.text.replace(/\s+/g, ' ').slice(0, 600)}`).join('\n');
+  const out = await ask({
+    system: SYSTEM, effort: 'low', schema: QTHEMES_SCHEMA, maxTokens: 6000,
+    content: [{ type: 'text', text: `Dá 1 a 3 temas a cada citação do livro "${book}". Usa de preferência os temas que já existem (copiados exatamente); só cria um novo quando nenhum serve. Temas curtos, com maiúscula inicial (ex.: "Esperança", "Natureza", "Perdão").\n\nTemas que já existem: ${themes.join(', ') || '(nenhum)'}\n\nCitações:\n${list}` }],
+  });
+  return out.items || [];
+}

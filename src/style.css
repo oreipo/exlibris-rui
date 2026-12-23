@@ -480,3 +480,5 @@ p { margin: 0; }
 .nq-t { font: 15px/1.5 var(--serif, Literata, serif); display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
 .cit blockquote.long:not(.open) { display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
 .cit blockquote.long:not(.open)::after { content: ''; }
+.nq-foot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
+.tag { font: 600 12px var(--sans); font-style: normal; background: #F2E6CC; color: #7A5410; border-radius: 999px; padding: 3px 9px; }
