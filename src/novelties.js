@@ -1,5 +1,5 @@
 // Novidades: livros acabados de sair, escolhidos a partir do que o Rui já tem e leu.
-import { library, allBooks } from './db.js';
+import { library, allBooks, saveSettings } from './db.js';
 import { searchGoogle, sameBook } from './books.js';
 import { hasAI, rankNew, findNewReleases } from './ai.js';
 import { allThemes } from './enrich.js';
@@ -124,7 +124,7 @@ async function fetchNovelties() {
   try {
     const web = await webNovelties();
     if (web.length) return keep(web.slice(0, 12));
-  } catch (e) { console.warn('Novidades pela web:', e.message); }
+  } catch (e) { console.warn('Novidades pela web:', e.message); saveSettings({ aiError: { msg: `Novidades: ${e.message}`, at: Date.now() } }); }
 
   const authors = topAuthors(6, true);
   const themes = allThemes().slice(0, 3).map(([t]) => t);
