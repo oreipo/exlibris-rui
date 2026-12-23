@@ -4,7 +4,7 @@ import { getSettings } from './db.js';
 const GB = 'https://www.googleapis.com/books/v1/volumes';
 const OL = 'https://openlibrary.org';
 
-function cleanIsbn(s) { return (s || '').replace(/[^0-9Xx]/g, '').toUpperCase(); }
+export function cleanIsbn(s) { return (s || '').replace(/[^0-9Xx]/g, '').toUpperCase(); }
 
 function https(url) { return url ? url.replace(/^http:/, 'https:') : ''; }
 

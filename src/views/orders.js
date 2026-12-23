@@ -1,7 +1,7 @@
 // Encomendas: do clique na loja até o livro chegar à estante.
 import { allBooks, saveBook, getBook, getSettings } from '../db.js';
 import { esc, icon, cover, authorLine, sheet, toast, fmtDate } from '../ui.js';
-import { byTitleAuthor, sameBook, spineColor } from '../books.js';
+import { byTitleAuthor, sameBook, spineColor, cleanIsbn } from '../books.js';
 import { hasAI, extractOrder, fileToJpegB64 } from '../ai.js';
 import { queueEnrich } from '../enrich.js';
 import { pickLocation } from './book.js';
@@ -9,11 +9,14 @@ import { autoOn, syncOrders, notifyArrived, connect, disconnect } from '../autoo
 
 export const STORES = [
   { id: 'wook', name: 'Wook', url: (q) => `https://www.wook.pt/pesquisa?keyword=${q}` },
-  { id: 'bertrand', name: 'Bertrand', url: (q) => `https://www.bertrand.pt/pesquisa/${q}` },
+  // Bertrand: pesquisa no caminho do endereço; vai melhor com o ISBN ou só o título (sem autor nem pontuação)
+  { id: 'bertrand', name: 'Bertrand', url: (q, b) => `https://www.bertrand.pt/pesquisa/${b?.isbn ? cleanIsbn(b.isbn) : encodeURIComponent(plain(b?.title) || decodeURIComponent(q))}` },
   { id: 'fnac', name: 'Fnac', url: (q) => `https://www.fnac.pt/SearchResult/ResultList.aspx?Search=${q}` },
   { id: 'almedina', name: 'Almedina', url: (q) => `https://www.almedina.net/catalogsearch/result/?q=${q}` },
   { id: 'amazon', name: 'Amazon', url: (q) => `https://www.amazon.es/s?k=${q}&i=stripbooks` },
 ];
+
+const plain = (t) => (t || '').replace(/[¿?¡!:;,.()«»"“”/\\]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 const STATUS = { encomendado: 'Encomendado', caminho: 'A caminho', entregue: 'Entregue', chegou: 'Chegou', cancelado: 'Cancelada' };
 
@@ -59,7 +62,7 @@ export function orderSheet(book) {
     <div style="display:flex;gap:12px;align-items:center">${cover(book, 40, 58)}<div><p style="font-weight:600">${esc(book.title)}</p><p class="small muted">${esc(authorLine(book))}</p></div></div>
     <p class="hint">Abre a loja, faz a encomenda lá, e volta para marcar aqui. Assim fica a seguir o envio.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      ${STORES.map((s) => `<a class="btn light" href="${s.url(q)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-store="${s.name}">${esc(s.name)}</a>`).join('')}
+      ${STORES.map((s) => `<a class="btn light" href="${s.url(q, book)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-store="${s.name}">${esc(s.name)}</a>`).join('')}
       <a class="btn light" href="https://www.google.com/search?q=${q}+livro+comprar" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Google</a>
       <button class="btn light" data-copy>Copiar título</button>
     </div>
