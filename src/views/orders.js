@@ -59,12 +59,18 @@ export function orderSheet(book) {
     <div style="display:flex;gap:12px;align-items:center">${cover(book, 40, 58)}<div><p style="font-weight:600">${esc(book.title)}</p><p class="small muted">${esc(authorLine(book))}</p></div></div>
     <p class="hint">Abre a loja, faz a encomenda lá, e volta para marcar aqui. Assim fica a seguir o envio.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      ${STORES.map((s) => `<a class="btn light" href="${s.url(q)}" target="_blank" rel="noopener" data-store="${s.name}">${esc(s.name)}</a>`).join('')}
+      ${STORES.map((s) => `<a class="btn light" href="${s.url(q)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-store="${s.name}">${esc(s.name)}</a>`).join('')}
+      <a class="btn light" href="https://www.google.com/search?q=${q}+livro+comprar" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Google</a>
+      <button class="btn light" data-copy>Copiar título</button>
     </div>
+    <p class="xs muted">Se uma loja disser "acesso negado", toca em Copiar título e procura-o diretamente no site ou na app da loja.</p>
     <button class="btn gold block" data-done>${icon('check', 20)} Já encomendei</button>
   `, (el, close) => {
     let store = '';
     el.querySelectorAll('[data-store]').forEach((a) => a.addEventListener('click', () => { store = a.dataset.store; }));
+    el.querySelector('[data-copy]').onclick = async () => {
+      try { await navigator.clipboard.writeText(`${book.title} ${(book.authors || [])[0] || ''}`.trim()); toast('Título copiado'); } catch { toast(book.title); }
+    };
     el.querySelector('[data-done]').onclick = async () => {
       close();
       const b = await markOrdered(book, { store });
