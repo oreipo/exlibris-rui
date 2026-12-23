@@ -127,6 +127,8 @@ export function renderSettings(el) {
   el.querySelector('[data-savekey]').onclick = async () => {
     await saveSettings({ apiKey: el.querySelector('#key').value.trim(), model: el.querySelector('#model').value, googleKey: el.querySelector('#gkey').value.trim() });
     toast('Guardado');
+    // Chave nova: tratar já dos resumos e temas dos livros que já cá estão
+    if (hasAI()) queueEnrich(library().filter(needsEnrich).map((b) => b.id));
     renderSettings(el);
   };
   el.querySelector('[data-all]')?.addEventListener('click', () => {

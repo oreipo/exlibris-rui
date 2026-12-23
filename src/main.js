@@ -8,7 +8,8 @@ import { renderAdd, renderReview, leaveAdd } from './views/add.js';
 import { renderDiscover } from './views/discover.js';
 import { renderOrders } from './views/orders.js';
 import { loadDemo, hasDemo } from './demo.js';
-import { queueEnrich } from './enrich.js';
+import { queueEnrich, needsEnrich } from './enrich.js';
+import { hasAI } from './ai.js';
 import { isPortuguese } from './lang.js';
 import { library } from './db.js';
 import { renderLists, renderSettings } from './views/lists.js';
@@ -114,7 +115,9 @@ async function start() {
   syncLists().then(() => setTimeout(retryCovers, 20000));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncLists(); });
   // Resumos que ficaram noutra língua: procurar versão em português
-  queueEnrich(library().filter((b) => b.summary && b.summarySource !== 'ia' && !isPortuguese(b.summary)).map((b) => b.id));
+  // Com chave de IA: todos os livros que ainda não têm resumo e temas feitos pela IA (também os que já cá estavam)
+  if (hasAI()) setTimeout(() => queueEnrich(library().filter(needsEnrich).map((b) => b.id)), 8000);
+  else queueEnrich(library().filter((b) => b.summary && b.summarySource !== 'ia' && !isPortuguese(b.summary)).map((b) => b.id));
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
