@@ -44,6 +44,8 @@ const routes = [
 ];
 
 let current = null;
+// Último ecrã antes de fechar (lido antes de qualquer navegação)
+const LAST = (() => { try { return JSON.parse(localStorage.getItem('exl-last') || 'null'); } catch { return null; } })();
 
 function tabbar(active) {
   const t = (id, label, ic) => `<a href="#/${id}" class="tab ${active === id ? 'on' : ''}" ${active === id ? 'aria-current="page"' : ''}>${icon(ic, 24)}<span>${label}</span></a>`;
@@ -58,6 +60,7 @@ function tabbar(active) {
 
 export function route() {
   const path = decodeURIComponent(location.hash.replace(/^#/, '')) || '/';
+  if (!/^\/(abertura|ligar|exemplo|adicionar|rever)/.test(path)) { try { localStorage.setItem('exl-last', JSON.stringify({ hash: location.hash, at: Date.now() })); } catch { /* */ } }
   if (!path.startsWith('/adicionar') && !path.startsWith('/rever')) leaveAdd();
   for (const [re, view, tab] of routes) {
     const m = path.match(re);
@@ -101,6 +104,11 @@ async function start() {
     if (!hasDemo()) await loadDemo();
     location.replace('#/biblioteca');
   }
+  // O iPhone abre sempre a app no início: voltar ao ecrã onde se estava (até 12 horas depois)
+  try {
+    const last = LAST;
+    if (last && Date.now() - last.at < 12 * 3600 * 1000 && (!location.hash || location.hash === '#/biblioteca') && last.hash !== location.hash) location.replace(last.hash);
+  } catch { /* sem localStorage */ }
   if (!getSettings().seenSplash && !location.hash.includes('abertura') && !location.hash.startsWith('#/ligar')) location.hash = '#/abertura';
   route();
   // Encomendas automáticas: ao abrir, de 30 em 30 minutos, e ao voltar à app
