@@ -44,7 +44,7 @@ export function icon(name, size = 22, extra = '') {
 
 export function cover(book, w = 44, h = 64) {
   const bg = book.color || spineColor(book.title);
-  const img = book.cover ? `<img src="${esc(book.cover)}" alt="" loading="lazy" onerror="this.remove();this.parentElement.classList.remove('has-img')">` : '';
+  const img = book.cover ? `<img src="${esc(book.cover)}" alt="" loading="lazy" onerror="this.parentElement.classList.remove('has-img');this.remove()">` : '';
   return `<div class="cover ${book.cover ? 'has-img' : ''}" style="width:${w}px;height:${h}px;background-color:${bg}">${img}<span>${esc(book.title)}</span></div>`;
 }
 

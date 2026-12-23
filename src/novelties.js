@@ -1,7 +1,7 @@
 // Novidades: livros acabados de sair, escolhidos a partir do que o Rui já tem e leu.
 import { library, allBooks } from './db.js';
 import { searchGoogle, sameBook } from './books.js';
-import { hasAI, rankNew } from './ai.js';
+import { hasAI, rankNew, findNewReleases } from './ai.js';
 import { allThemes } from './enrich.js';
 import { authorLine } from './ui.js';
 
@@ -52,7 +52,10 @@ export function releaseLabel(b) {
 let memo = null;
 let inflight = null;
 let lastEmpty = 0;
-const dayKey = () => `exl-nov-${new Date().toISOString().slice(0, 10)}-${library().length}`;
+const today = () => new Date().toISOString().slice(0, 10);
+const dayKey = () => `exl-nov-${today()}`;
+const LAST = 'exl-nov-last'; // últimas novidades que deram certo (para nunca ficar vazio)
+const WEB_DAY = 'exl-nov-web'; // dia da última pesquisa na web com a IA (paga: no máximo 1 por dia)
 
 export function cachedNovelties() {
   if (memo) return memo;
@@ -60,10 +63,48 @@ export function cachedNovelties() {
   return memo;
 }
 
+function lastGood() {
+  try { return (JSON.parse(localStorage.getItem(LAST) || '[]') || []).filter((b) => !owned(b)); } catch { return []; }
+}
+
+// Sem chave e sem Google: Open Library, ordenado pelos mais recentes
+async function searchOLNew(q) {
+  try {
+    const r = await fetch(`https://openlibrary.org/search.json?${q}&sort=new&limit=12&fields=key,title,author_name,first_publish_year,publish_date,isbn,cover_i,publisher,subject`);
+    if (!r.ok) return [];
+    const data = await r.json();
+    return (data.docs || []).map((d) => {
+      const years = (d.publish_date || []).map((s) => +(String(s).match(/(19|20)\d\d/) || [0])[0]).filter(Boolean);
+      const y = Math.max(d.first_publish_year || 0, ...years, 0);
+      return {
+        source: 'openlibrary', olkey: d.key, title: d.title, authors: d.author_name || [],
+        isbn: (d.isbn || []).find((i) => i.length === 13) || '', year: y ? String(y) : '', published: y ? String(y) : '',
+        publisher: (d.publisher || [])[0] || '', subjects: (d.subject || []).slice(0, 8),
+        cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '', description: '',
+      };
+    });
+  } catch { return []; }
+}
+
+// Com chave: a IA procura na web os lançamentos (uma vez por dia)
+async function webNovelties() {
+  if (!hasAI() || localStorage.getItem(WEB_DAY) === today() || library().length < 3) return [];
+  localStorage.setItem(WEB_DAY, today());
+  const books = await findNewReleases({ profile: profile(), today: today() });
+  return books.map((b) => {
+    const isbn = String(b.isbn || '').replace(/[^0-9X]/gi, '');
+    return {
+      source: 'web', title: b.title, authors: [b.author], published: b.published || '', year: (b.published || '').slice(0, 4),
+      publisher: b.publisher || '', isbn, why: b.why || '', description: b.description || '',
+      cover: isbn.length >= 10 ? `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false` : '',
+    };
+  }).filter((b) => !owned(b));
+}
+
 export function loadNovelties({ fresh = false } = {}) {
   if (!fresh && cachedNovelties()) return Promise.resolve(memo);
   if (inflight) return inflight;
-  if (!fresh && Date.now() - lastEmpty < 120000) return Promise.resolve([]);
+  if (!fresh && Date.now() - lastEmpty < 120000 && !(hasAI() && localStorage.getItem(WEB_DAY) !== today())) return Promise.resolve(lastGood());
   inflight = fetchNovelties().finally(() => { inflight = null; });
   return inflight;
 }
@@ -79,6 +120,12 @@ async function fetchNovelties() {
     }
   };
 
+  // 1. Com chave de IA: pesquisa na web (o Google Books recusa muitas vezes os pedidos)
+  try {
+    const web = await webNovelties();
+    if (web.length) return keep(web.slice(0, 12));
+  } catch (e) { console.warn('Novidades pela web:', e.message); }
+
   const authors = topAuthors(6, true);
   const themes = allThemes().slice(0, 3).map(([t]) => t);
   const jobs = [
@@ -90,6 +137,13 @@ async function fetchNovelties() {
     searchGoogle('romance', { max: 30, lang: 'pt', orderBy: 'newest' }).then((r) => add(r, 1, 'Acabado de sair em português')),
   ];
   await Promise.allSettled(jobs);
+  // 2. Se o Google não respondeu: Open Library
+  if (found.length < 4) {
+    await Promise.allSettled([
+      ...authors.slice(0, 5).map(([a]) => searchOLNew(`author=${encodeURIComponent(a)}`).then((r) => add(r, 3, `Novo livro de ${a}, um dos autores que mais tens`))),
+      ...themes.map((t) => searchOLNew(`q=${encodeURIComponent(t)}&language=por`).then((r) => add(r, 2, `Novidade sobre ${t.toLowerCase()}, um tema forte na tua biblioteca`))),
+    ]);
+  }
 
   const recency = (b) => pubDate(b)?.getTime() || 0;
   let list = found.sort((a, b) => b.score - a.score || (b.cover ? 1 : 0) - (a.cover ? 1 : 0) || recency(b) - recency(a));
@@ -103,8 +157,20 @@ async function fetchNovelties() {
   }
 
   list = list.slice(0, 12).map(({ score, ...b }) => b);
-  if (!list.length) { lastEmpty = Date.now(); return list; }
+  if (!list.length) {
+    lastEmpty = Date.now();
+    // 3. Nada respondeu: mostrar as últimas novidades que se conseguiram ver
+    return lastGood();
+  }
+  return keep(list);
+}
+
+function keep(list) {
   memo = list;
-  { try { localStorage.setItem(dayKey(), JSON.stringify(list)); } catch { /* cheio */ } }
+  try {
+    for (const k of Object.keys(localStorage)) if (/^exl-nov-\d{4}/.test(k) && k !== dayKey()) localStorage.removeItem(k);
+    localStorage.setItem(dayKey(), JSON.stringify(list));
+    localStorage.setItem(LAST, JSON.stringify(list));
+  } catch { /* cheio */ }
   return list;
 }

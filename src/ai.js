@@ -375,3 +375,39 @@ export async function testKey() {
   });
   return out.ok;
 }
+
+// ---------- 3b. Novidades procuradas na web (no máximo uma vez por dia) ----------
+// A pesquisa na web da API do Claude: cerca de 1 cêntimo por pesquisa, mais as palavras lidas.
+export async function findNewReleases({ profile, today }) {
+  const { model } = getSettings();
+  const m = model || 'claude-opus-5-5';
+  const fb = /haiku/.test(m) ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
+  const messages = [{
+    role: 'user',
+    content: `Hoje é ${today}. Procura na web livros publicados nos últimos 12 meses (ou a sair nos próximos 2) que este leitor português vai gostar: novos livros dos autores que ele mais tem e lançamentos sobre os temas fortes da biblioteca. Dá prioridade a edições à venda em Portugal (Wook, Bertrand, Fnac, editoras portuguesas). Só livros que encontraste mesmo na pesquisa, com título e autor exatos; nada inventado. Não repitas livros que ele já tem.\n\nPerfil da biblioteca:\n${profile}\n\nNo fim, responde APENAS com um bloco JSON assim, com 6 a 12 livros:\n{"books":[{"title":"...","author":"...","published":"AAAA-MM","publisher":"...","isbn":"ISBN-13 se souberes, senão vazio","why":"uma frase em português de Portugal a dizer porque é para ele","description":"duas frases sobre o livro"}]}`,
+  }];
+  let res;
+  try {
+    for (let i = 0; i < 4; i++) {
+      res = await client().beta.messages.create({
+        model: m,
+        max_tokens: 8000,
+        ...fb,
+        system: SYSTEM,
+        output_config: { effort: 'low' },
+        tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 4, user_location: { type: 'approximate', country: 'PT', timezone: 'Europe/Lisbon' } }],
+        messages,
+      });
+      if (res.stop_reason !== 'pause_turn') break;
+      messages.push({ role: 'assistant', content: res.content });
+    }
+  } catch (e) {
+    throw new Error(friendlyError(e));
+  }
+  if (res.stop_reason === 'refusal') throw new Error('A IA não conseguiu tratar este pedido.');
+  const text = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+  let out;
+  try { out = JSON.parse(json); } catch { throw new Error('A IA respondeu num formato inesperado.'); }
+  return (out.books || []).filter((b) => b?.title && b?.author);
+}
