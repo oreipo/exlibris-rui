@@ -1,5 +1,5 @@
 import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettings, newId } from '../db.js';
-import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, norm, byPt } from '../ui.js';
+import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt } from '../ui.js';
 import { caseSheet } from './shelves.js';
 import { spineColor } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
@@ -356,7 +356,7 @@ export function pickLocation(current, { withPos = false, title = 'Onde está?', 
           <div class="wrap-chips">${room.cases.map((c) => `<button class="pill ${c.id === bc?.id ? 'on' : ''}" data-case="${c.id}">${esc(c.name)}</button>`).join('')}
           <button class="pill" data-newcase>${icon('plus', 16)} Nova</button></div></div>` : ''}
         ${bc && grid ? `<div class="field"><span class="lbl">${esc(gridHint || 'Cubo: toca no sítio certo (a 1.ª fila é a de cima)')}</span>
-          <div class="cube-pick" style="grid-template-columns:repeat(${bc.cols},minmax(0,1fr))">${Array.from({ length: bc.shelves * bc.cols }, (_, k) => { const r = Math.floor(k / bc.cols) + 1, c = (k % bc.cols) + 1; return `<button class="${r === +loc.shelf && c === +loc.col ? 'on' : ''}" data-cell="${r}|${c}" aria-label="Fila ${r}, cubo ${c}">${r}.${c}</button>`; }).join('')}</div></div>` : ''}
+          <div class="cube-pick" style="grid-template-columns:repeat(${bc.cols},minmax(0,1fr))">${Array.from({ length: bc.shelves * bc.cols }, (_, k) => { const r = Math.floor(k / bc.cols) + 1, c = (k % bc.cols) + 1; if (!cubeExists(bc, r, c)) return '<span></span>'; return `<button class="${r === +loc.shelf && c === +loc.col ? 'on' : ''}" data-cell="${r}|${c}" aria-label="Fila ${r}, cubo ${c}">${r}.${c}</button>`; }).join('')}</div></div>` : ''}
         ${bc && !grid ? `<div class="field"><span class="lbl">Prateleira (de cima para baixo)</span>
           <div class="wrap-chips">${Array.from({ length: bc.shelves }, (_, i) => i + 1).map((n) => `<button class="pill ${n === +loc.shelf ? 'gold-on' : ''}" data-shelf="${n}" style="min-width:44px;justify-content:center">${n}</button>`).join('')}</div></div>` : ''}
         ${withPos ? `<div class="field"><label for="pos">Posição na prateleira, a contar da esquerda (opcional)</label><input id="pos" type="number" inputmode="numeric" min="1" value="${esc(loc.pos)}"></div>` : ''}

@@ -52,6 +52,8 @@ export function authorLine(book) { return (book.authors || []).join(', '); }
 
 // Estante em grelha de cubos (filas × colunas), como as do Rui
 export function isGrid(bc) { return (bc?.cols || 1) > 1; }
+/** Estantes com forma irregular: cubos que não existem (ex.: "4.1" = fila 4, cubo 1). */
+export function cubeExists(bc, r, c) { return !(bc?.missing || []).includes(`${r}.${c}`); }
 
 export function locText(loc, { short = false } = {}) {
   if (!loc?.room) return 'Sem sítio definido';

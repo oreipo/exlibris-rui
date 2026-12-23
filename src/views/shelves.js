@@ -1,5 +1,5 @@
 import { library, getHouse, saveHouse, getBook, newId } from '../db.js';
-import { esc, icon, cover, authorLine, sheet, toast, confirmSheet, isGrid } from '../ui.js';
+import { esc, icon, cover, authorLine, sheet, toast, confirmSheet, isGrid, cubeExists } from '../ui.js';
 import { spineColor } from '../books.js';
 
 let state = { room: null, caseIdx: 0, shelf: null, col: 1 };
@@ -68,6 +68,7 @@ export function renderShelves(el, focusId) {
       ${Array.from({ length: bc.shelves * bc.cols }, (_, k) => {
         const r = Math.floor(k / bc.cols) + 1, c = (k % bc.cols) + 1;
         const list = shelfBooks(r, c);
+        if (!cubeExists(bc, r, c) && !list.length) return '<span class="cube-void" aria-hidden="true"></span>';
         return `<button class="cube ${state.shelf === r && state.col === c ? 'sel' : ''} ${focus?.loc?.shelf == r && (focus?.loc?.col || 1) == c ? 'has-focus' : ''}" data-cell="${r}|${c}" aria-label="Fila ${r}, cubo ${c}: ${list.length} livros">
           <span class="cube-spines">${list.slice(0, 14).map((b) => `<i style="background:${b.color || spineColor(b.title)};height:${70 + (hash(b.title) % 26)}%"></i>`).join('')}</span>
           <span class="cube-n">${list.length || ''}</span>
@@ -200,7 +201,9 @@ export function caseSheet(room, existing = null) {
           <button class="${grid ? 'on' : ''}" data-t="grid">Cubos</button>
           <button class="${grid ? '' : 'on'}" data-t="rows">Prateleiras corridas</button>
         </div>
-        <div class="cube-demo" aria-hidden="true" style="grid-template-columns:repeat(${grid ? Math.min(8, c.cols || 4) : 1},1fr)">${Array.from({ length: Math.min(8, c.shelves) * (grid ? Math.min(8, c.cols || 4) : 1) }, () => '<i></i>').join('')}</div>
+        ${grid ? `<div class="cube-demo shape" style="grid-template-columns:repeat(${c.cols || 4},1fr)">${Array.from({ length: c.shelves * (c.cols || 4) }, (_, k) => { const r = Math.floor(k / (c.cols || 4)) + 1, cc = (k % (c.cols || 4)) + 1; return `<button type="button" class="${cubeExists(c, r, cc) ? '' : 'off'}" data-m="${r}.${cc}" aria-label="Fila ${r}, cubo ${cc}${cubeExists(c, r, cc) ? '' : ' (não existe)'}"></button>`; }).join('')}</div>
+        <p class="xs muted" style="text-align:center;margin-top:-4px">Para a estante ficar com a forma verdadeira, toca nos cubos que não existem.</p>`
+        : `<div class="cube-demo" aria-hidden="true" style="grid-template-columns:1fr">${Array.from({ length: Math.min(8, c.shelves) }, () => '<i></i>').join('')}</div>`}
         <div class="row">
           <div class="field"><label for="c-s">${grid ? 'Filas (de cima a baixo)' : 'Prateleiras'}</label><input id="c-s" type="number" inputmode="numeric" min="1" max="20" value="${c.shelves}"></div>
           ${grid ? `<div class="field"><label for="c-c">Cubos por fila</label><input id="c-c" type="number" inputmode="numeric" min="2" max="20" value="${Math.max(2, c.cols || 4)}"></div>` : ''}
@@ -214,6 +217,13 @@ export function caseSheet(room, existing = null) {
         c.shelves = Math.max(1, Math.min(20, +el.querySelector('#c-s').value || c.shelves));
         c.cols = grid ? Math.max(2, Math.min(20, +el.querySelector('#c-c').value || c.cols || 4)) : 1;
       };
+      el.querySelectorAll('[data-m]').forEach((x) => x.onclick = () => {
+        read();
+        const m = new Set(c.missing || []);
+        m.has(x.dataset.m) ? m.delete(x.dataset.m) : m.add(x.dataset.m);
+        c.missing = [...m];
+        draw(el, close);
+      });
       el.querySelectorAll('[data-t]').forEach((x) => x.onclick = () => { read(); grid = x.dataset.t === 'grid'; if (grid && c.cols < 2) c.cols = 4; draw(el, close); });
       el.querySelectorAll('#c-s, #c-c').forEach((x) => x.onchange = () => { read(); draw(el, close); });
       el.querySelector('[data-ok]').onclick = async () => {

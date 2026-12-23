@@ -10,7 +10,7 @@ import { queueEnrich } from './enrich.js';
 // Locais e estantes do Rui (pedido do Vasco, 22 dez)
 export const SURVEY_PLACES = [
   { id: 'forum', name: 'Fórum', cases: [['forum-escritorio', 'Estante escritório RM'], ['forum-entrada', 'Estante entrada escritório RM']] },
-  { id: 'casa', name: 'Casa', cases: [['casa-escritorio', 'Estante do escritório', { shelves: 6, cols: 5, note: 'Os dois cubos da esquerda só têm as 3 filas de cima' }], ['casa-corredor', 'Estante do corredor']] },
+  { id: 'casa', name: 'Casa', cases: [['casa-escritorio', 'Estante do escritório', { shelves: 6, cols: 5, note: '', missing: ['4.1', '4.2', '5.1', '5.2', '6.1', '6.2'] }], ['casa-corredor', 'Estante do corredor']] },
   { id: 'carapinha', name: 'Carapinha', cases: [['carapinha-entrada', 'Estante da entrada'], ['carapinha-corredor', 'Estante do corredor'], ['carapinha-quarto', 'Estante do quarto'], ['carapinha-cave', 'Estante da cave']] },
 ];
 
@@ -25,6 +25,8 @@ export async function ensurePlaces() {
       if (!cur) { room.cases.push({ id, name, note: '', shelves: 5, cols: 1, ...shape }); changed = true; }
       // Estante ainda com a forma de origem e já sabemos como é por dentro (foto de longe)
       else if (shape && (cur.cols || 1) === 1 && cur.shelves === 5) { Object.assign(cur, shape); changed = true; }
+      // Forma verdadeira (cubos que não existem), se ainda não foi definida
+      else if (shape?.missing && !cur.missing && cur.shelves === shape.shelves && cur.cols === shape.cols) { cur.missing = shape.missing; if (/só têm as 3 filas/.test(cur.note || '')) cur.note = ''; changed = true; }
     }
   }
   // A "Sala" vazia de origem deixa de fazer sentido; os três locais do Rui ficam à frente
