@@ -457,20 +457,3 @@ export async function splitNotesAI(text) {
   return out.groups || [];
 }
 
-// Temas para as citações de uma nota (um só pedido por nota)
-const QTHEMES_SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['items'],
-  properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['n', 'themes'], properties: {
-    n: { type: 'integer', description: 'Número da citação' },
-    themes: { type: 'array', items: { type: 'string' }, description: '1 a 3 temas curtos em português de Portugal, de preferência da lista dada' },
-  } } } },
-};
-
-export async function suggestQuoteThemes({ book, quotes, themes }) {
-  const list = quotes.map((q, i) => `${i}. ${q.text.replace(/\s+/g, ' ').slice(0, 600)}`).join('\n');
-  const out = await ask({
-    system: SYSTEM, effort: 'low', schema: QTHEMES_SCHEMA, maxTokens: 6000,
-    content: [{ type: 'text', text: `Dá 1 a 3 temas a cada citação do livro "${book}". Usa de preferência os temas que já existem (copiados exatamente); só cria um novo quando nenhum serve. Temas curtos, com maiúscula inicial (ex.: "Esperança", "Natureza", "Perdão").\n\nTemas que já existem: ${themes.join(', ') || '(nenhum)'}\n\nCitações:\n${list}` }],
-  });
-  return out.items || [];
-}

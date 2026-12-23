@@ -1,8 +1,8 @@
 // Trazer citações das Notas: colar uma ou várias notas, ver como ficam separadas, guardar.
 import { esc, icon, sheet, toast, cover, authorLine, norm, quoteHtml } from '../ui.js';
 import { parseNotes, findBook, allQuoteKeys, quoteKey, saveNoteQuotes, letterCount } from '../notesquotes.js';
-import { hasAI, splitNotesAI, suggestQuoteThemes } from '../ai.js';
-import { quoteEditSheet, pickLibraryBook, allQuoteThemes } from '../quoteedit.js';
+import { hasAI, splitNotesAI } from '../ai.js';
+import { quoteEditSheet, pickLibraryBook, themePicker } from '../quoteedit.js';
 
 let draft = '';
 
@@ -70,7 +70,7 @@ function review(el, text, given = null) {
         <div class="field"><label>Autor</label><input data-a="${gi}" value="${esc(g.author)}" placeholder="Autor"></div>
         <div style="display:flex;align-items:center;gap:10px">${g.book ? `${cover(g.book, 30, 44)}<p class="small" style="flex:1">Junta ao livro <b>${esc(g.book.title)}</b> da biblioteca.</p>` : '<p class="small muted" style="flex:1">Este livro não está na biblioteca. As citações ficam guardadas à mesma.</p>'}<button class="pill" data-pick="${gi}">Mudar</button></div>
         <p class="eyebrow">${g.quotes.length} citações · ${g.quotes.filter((q) => q.on).length} escolhidas</p>
-        ${hasAI() ? `<button class="btn light" data-sugg="${gi}">Sugerir temas com a IA (cerca de 3 cêntimos)</button>` : ''}
+        <button class="btn light" data-bulk="${gi}">Dar temas às citações escolhidas</button>
         ${g.quotes.map((q, qi) => `<div class="nq ${q.on ? '' : 'off'}"><input type="checkbox" data-q="${gi}|${qi}" ${q.on ? 'checked' : ''} aria-label="Guardar esta citação">
           <span><span class="xs muted">${q.page ? `p. ${esc(q.page)}` : 'sem página'}${q.chapter ? ` · ${esc(q.chapter)}` : ''}${q.dup ? ' · já está guardada' : ''}${q.edited ? ' · editada' : ''}</span>
           <span class="nq-t">${quoteHtml(q.text)}</span>
@@ -89,14 +89,14 @@ function review(el, text, given = null) {
         onMergePrev: qi > 0 ? () => { const p = list[qi - 1]; list.splice(qi - 1, 2, { ...p, text: `${p.text}\n\n${q.text}`, themes: [...new Set([...(p.themes || []), ...(q.themes || [])])], edited: true, on: true }); draw(); } : null,
       });
     });
-    out.querySelectorAll('[data-sugg]').forEach((x) => x.onclick = async () => {
-      const g = state[+x.dataset.sugg];
-      x.disabled = true; x.textContent = 'A IA está a escolher os temas…';
-      try {
-        const items = await suggestQuoteThemes({ book: g.title || g.book?.title || '', quotes: g.quotes, themes: allQuoteThemes() });
-        for (const it of items) { const q = g.quotes[it.n]; if (q && !q.themesManual) q.themes = [...new Set([...(q.themes || []), ...it.themes])]; }
-        draw();
-      } catch (err) { toast(err.message, 5000); x.disabled = false; x.textContent = 'Sugerir temas com a IA'; }
+    out.querySelectorAll('[data-bulk]').forEach((x) => x.onclick = () => {
+      const g = state[+x.dataset.bulk];
+      const n = g.quotes.filter((q) => q.on).length;
+      if (!n) return toast('Escolhe primeiro as citações');
+      sheet(`<h2 class="title-l">Temas para ${n} ${n === 1 ? 'citação' : 'citações'}</h2><p class="hint">Os temas que escolheres juntam-se a todas as citações escolhidas deste livro.</p><div data-themes></div><button class="btn block" data-ok>Dar estes temas</button>`, (s, close) => {
+        const get = themePicker(s.querySelector('[data-themes]'));
+        s.querySelector('[data-ok]').onclick = () => { const th = get(); for (const q of g.quotes) if (q.on) q.themes = [...new Set([...(q.themes || []), ...th])]; close(); draw(); };
+      });
     });
     out.querySelectorAll('[data-t]').forEach((x) => x.onchange = () => { const g = state[+x.dataset.t]; g.title = x.value.trim(); g.book = findBook(g.title, g.author); draw(); });
     out.querySelectorAll('[data-a]').forEach((x) => x.onchange = () => { const g = state[+x.dataset.a]; g.author = x.value.trim(); if (!g.book) g.book = findBook(g.title, g.author); draw(); });
