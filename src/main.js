@@ -71,7 +71,14 @@ export function route() {
       app.innerHTML = '';
       const screen = document.createElement('div');
       app.appendChild(screen);
-      view(screen, ...current.params);
+      try {
+        view(screen, ...current.params);
+      } catch (err) {
+        // Um ecrã que falha não pode prender a app: esquecer o último ecrã e ir para a biblioteca
+        console.error(err);
+        try { localStorage.removeItem('exl-last'); } catch { /* */ }
+        if (path !== '/biblioteca') { location.replace('#/biblioteca'); return; }
+      }
       if (tab) app.insertAdjacentHTML('beforeend', tabbar(tab));
       window.scrollTo(0, scroll);
       return;
@@ -104,12 +111,14 @@ async function start() {
     if (!hasDemo()) await loadDemo();
     location.replace('#/biblioteca');
   }
-  // O iPhone abre sempre a app no início: voltar ao ecrã onde se estava (até 12 horas depois)
-  try {
-    const last = LAST;
-    if (last && Date.now() - last.at < 12 * 3600 * 1000 && (!location.hash || location.hash === '#/biblioteca') && last.hash !== location.hash) location.replace(last.hash);
-  } catch { /* sem localStorage */ }
-  if (!getSettings().seenSplash && !location.hash.includes('abertura') && !location.hash.startsWith('#/ligar')) location.hash = '#/abertura';
+  // Ao abrir: mostrar sempre a abertura com a dedicatória e, ao entrar, voltar ao ecrã onde se estava (até 12 horas)
+  if (!location.hash.startsWith('#/ligar') && !location.hash.includes('abertura')) {
+    let resume = '#/biblioteca';
+    if (LAST?.hash && Date.now() - LAST.at < 12 * 3600 * 1000) resume = LAST.hash;
+    if (location.hash && location.hash !== '#/biblioteca') resume = location.hash;
+    try { sessionStorage.setItem('exl-resume', resume); } catch { /* */ }
+    location.replace('#/abertura');
+  }
   route();
   // Encomendas automáticas: ao abrir, de 30 em 30 minutos, e ao voltar à app
   if (autoOn()) syncOrders({ quiet: false });

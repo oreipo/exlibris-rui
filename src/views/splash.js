@@ -137,15 +137,22 @@ async function startPhotos(el) {
     credit.innerHTML = 'Ainda sem fotografias. Escolhe-as em <a href="#/definicoes">Definições › Abertura</a>.';
     return;
   }
-  // Começa numa foto diferente de cada vez que se abre
-  let i = Math.floor(Math.random() * photos.length);
+  // Cada vez que se abre a app começa na fotografia seguinte
+  let i = 0;
+  try { i = (+localStorage.getItem('exl-photo-i') || 0) % photos.length; localStorage.setItem('exl-photo-i', String(i + 1)); } catch { /* */ }
   const show = () => {
     const p = photos[i % photos.length];
     const layer = document.createElement('div');
-    layer.className = 'ph';
-    layer.style.backgroundImage = `url("${p.src}")`;
-    if (p.size) layer.style.backgroundSize = p.size;
-    if (p.pos) layer.style.backgroundPosition = p.pos;
+    layer.className = p.small ? 'ph ph-small' : 'ph';
+    if (p.small) {
+      // Fotografia pequena: não esticar (ficava desfocada); fundo esbatido da própria foto e a foto nítida ao centro, como uma prova
+      layer.innerHTML = `<div class="ph-blur" style="background-image:url('${p.src}')"></div><img src="${p.src}" alt="">`;
+    } else {
+      layer.style.backgroundImage = `url("${p.src}")`;
+      if (p.size) layer.style.backgroundSize = p.size;
+      if (p.pos) layer.style.backgroundPosition = p.pos;
+    }
+    el.querySelector('.ph-prints')?.classList.toggle('off', !!p.small);
     stage.appendChild(layer);
     requestAnimationFrame(() => layer.classList.add('on'));
     const old = [...stage.children].slice(0, -1);
@@ -169,7 +176,9 @@ export function renderSplash(el, style) {
   if (id === 'foto') startPhotos(el);
   el.querySelector('[data-enter]').onclick = async () => {
     await saveSettings({ seenSplash: true });
-    location.hash = '#/biblioteca';
+    let to = '#/biblioteca';
+    try { to = sessionStorage.getItem('exl-resume') || to; sessionStorage.removeItem('exl-resume'); } catch { /* */ }
+    location.hash = to;
   };
 }
 renderSplash.live = false;

@@ -436,3 +436,9 @@ p { margin: 0; }
 
 .cover-shot-row { display: flex; justify-content: center; margin: -18px 0 2px; position: relative; z-index: 3; }
 .cover-shot { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--ink, #1B2440); border-radius: 999px; padding: 7px 14px; font: 600 13px/1 Inter, system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.18); cursor: pointer; white-space: nowrap; }
+
+.ph-small { background: #0c1220; }
+.ph-small .ph-blur { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(28px) brightness(.55) saturate(1.1); transform: scale(1.1); }
+.ph-small img { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%) rotate(-1.5deg); max-width: min(78vw, 544px); max-height: 44vh; border: 8px solid #F5F1E8; border-bottom-width: 26px; box-shadow: 0 18px 40px rgba(0,0,0,.5); border-radius: 2px; }
+.sp-foto .ph-prints { transition: opacity .8s ease; }
+.sp-foto .ph-prints.off { opacity: 0; }

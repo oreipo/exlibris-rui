@@ -28,7 +28,7 @@ const base = () => import.meta.env.BASE_URL || './';
 
 // Fotos para ecrã inteiro: as grandes que vêm com a app e as escolhidas no iPhone
 export async function allPhotos() {
-  return [...BUNDLED.filter((p) => p.hero).map((p) => ({ ...p, src: base() + p.src, bundled: true })), ...(await myPhotos()).map((p) => ({ ...p, src: p.url }))];
+  return [...BUNDLED.map((p) => ({ ...p, src: base() + p.src, bundled: true, small: !p.hero })), ...(await myPhotos()).map((p) => ({ ...p, src: p.url }))];
 }
 
 export function prints() { return BUNDLED.filter((p) => p.print).map((p) => ({ ...p, src: base() + p.src })); }
