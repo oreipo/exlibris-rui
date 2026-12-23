@@ -26,7 +26,7 @@ const routes = [
   [/^\/?$/, renderLibrary, 'biblioteca'],
   [/^\/biblioteca$/, renderLibrary, 'biblioteca'],
   [/^\/livros\/(\w+)(?:\/(.+))?$/, renderBookList, 'biblioteca'],
-  [/^\/livro\/(\w+)$/, renderBook, null],
+  [/^\/livro\/([\w-]+)$/, renderBook, null],
   [/^\/estantes(?:\/(.+))?$/, renderShelves, 'estantes'],
   [/^\/adicionar$/, renderAdd, null],
   [/^\/rever$/, renderReview, null],
