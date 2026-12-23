@@ -30,10 +30,7 @@ export function renderCitations(el, filter = 'todas') {
     el.querySelectorAll('[data-f]').forEach((c) => c.classList.toggle('on', c.dataset.f === f));
   };
   el.innerHTML = `
-    <div class="topbar" style="justify-content:flex-start">
-      <button class="icon-btn plain" aria-label="Voltar" onclick="history.back()">${icon('back')}</button>
-      <h1 class="title-l" style="flex:1">Citações</h1>
-    </div>
+    <div class="topbar"><h1 class="title-xl">Citações</h1></div>
     <button class="btn gold block" data-add>${icon('camera', 20)} Juntar uma citação</button>
     <label class="search" style="margin-top:12px">${icon('search', 20)}<input id="cit-q" type="search" placeholder="Procurar uma frase, livro ou autor…" aria-label="Procurar citações"></label>
     <div class="filters" style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap">

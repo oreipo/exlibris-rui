@@ -86,7 +86,7 @@ export function renderLibrary(el) {
   el.innerHTML = `
     <div class="topbar">
       <div><p class="eyebrow">${greeting()}, ${esc(s.name)}</p><h1 class="title-xl" style="margin-top:4px">A tua biblioteca</h1></div>
-      <a href="#/definicoes" class="icon-btn dark" aria-label="Definições">${esc((s.name || 'R')[0])}</a>
+      <a href="#/listas" class="icon-btn dark" aria-label="Listas e definições">${esc((s.name || 'R')[0])}</a>
     </div>
     <figure class="quote" id="quote"></figure>
     <label class="search">
@@ -109,7 +109,7 @@ export function renderLibrary(el) {
     ${total ? `
     <div class="stats">
       <a class="stat" href="#/livros/todos"><b>${total.toLocaleString('pt-PT')}</b><span>livros</span></a>
-      <a class="stat" href="#/livros/lido"><b>${total ? Math.round((read / total) * 100) : 0}%</b><span>já lidos</span></a>
+      <a class="stat" href="#/citacoes"><b>${quoteCount().toLocaleString('pt-PT')}</b><span>citações</span></a>
       <a class="stat" href="#/livros/emprestados"><b>${loans}</b><span>emprestados</span></a>
     </div>` : ''}
     ${orders().length ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none">
@@ -153,7 +153,7 @@ export function renderLibrary(el) {
   const drawQuote = (q) => {
     qEl.innerHTML = `<blockquote>${esc(q.text).replace(/ \/ /g, '<br>')}</blockquote>
       <figcaption>${q.bookId ? `<a href="#/livro/${q.bookId}">` : '<span>'}${esc(q.author)}${q.title ? `, <i>${esc(q.title)}</i>` : ''}${q.bookId ? '</a>' : '</span>'}
-      <button class="link" data-nq aria-label="Outra citação">Outra</button><a class="link" href="#/citacoes" style="margin-left:10px">Todas</a></figcaption>`;
+      <button class="link" data-nq aria-label="Outra citação">Outra</button></figcaption>`;
     qEl.querySelector('[data-nq]').onclick = () => drawQuote(nextQuote());
   };
   drawQuote(quoteForSession());
@@ -239,3 +239,7 @@ export function renderBookList(el, kind, arg) {
 }
 
 export { statusLabel };
+
+function quoteCount() {
+  return library().reduce((n, b) => n + (b.quotes?.length || 0) + (b.quote?.text && !(b.quotes || []).some((q) => q.text === b.quote.text) ? 1 : 0), 0);
+}

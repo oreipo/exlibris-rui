@@ -18,9 +18,10 @@ import { renderCitations } from './views/citations.js';
 import { renderIdeas } from './views/ideas.js';
 import { renderSurvey } from './views/survey.js';
 import { renderArrange } from './views/arrange.js';
-import { run as runSurvey, ensurePlaces, retryCovers } from './survey.js';
+import { run as runSurvey, ensurePlaces, retryCovers, mergeDuplicates } from './survey.js';
 import { autoOn, syncOrders, connect } from './autoorders.js';
 import { syncLists } from './lists.js';
+import { toast } from './ui.js';
 
 const app = document.getElementById('app');
 
@@ -37,7 +38,7 @@ const routes = [
   [/^\/encomendas$/, renderOrders, 'listas'],
   [/^\/definicoes$/, renderSettings, null],
   [/^\/ideias$/, renderIdeas, 'listas'],
-  [/^\/citacoes$/, renderCitations, 'biblioteca'],
+  [/^\/citacoes$/, renderCitations, 'citacoes'],
   [/^\/levantamento$/, renderSurvey, null],
   [/^\/arrumar$/, renderArrange, null],
   [/^\/abertura(?:\/(\w+))?$/, renderSplash, null],
@@ -54,7 +55,7 @@ function tabbar(active) {
     ${t('estantes', 'Estantes', 'shelves')}
     <a href="#/adicionar" class="tab cam" aria-label="Adicionar livros"><span class="cam-btn">${icon('camera', 26)}</span></a>
     ${t('descobrir', 'Descobrir', 'compass')}
-    ${t('listas', 'Listas', 'list')}
+    ${t('citacoes', 'Citações', 'quote')}
   </nav>`;
 }
 
@@ -142,7 +143,7 @@ async function start() {
   // Fotos do levantamento que ficaram por ler
   runSurvey();
   // Listas de livros feitas a partir das fotos, publicadas no site
-  syncLists().then(() => setTimeout(retryCovers, 20000));
+  syncLists().then(() => mergeDuplicates()).then((n) => { if (n) toast(`Juntei ${n} livros que estavam repetidos`, 4000); setTimeout(retryCovers, 20000); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncLists(); });
   // Resumos que ficaram noutra língua: procurar versão em português
   // Com chave de IA: todos os livros que ainda não têm resumo e temas feitos pela IA (também os que já cá estavam)

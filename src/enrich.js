@@ -53,7 +53,7 @@ async function run() {
         Object.assign(b, {
           summary: mine ? b.summary : out.summary,
           keywords: out.keywords,
-          themes: out.themes,
+          themes: b.themesManual ? b.themes : out.themes,
           genre: out.genre,
           quote: b.quote?.source === 'rui' ? b.quote : (out.quote?.trim() ? { text: out.quote.trim(), source: 'ia' } : null),
           summarySource: mine ? 'rui' : 'ia',

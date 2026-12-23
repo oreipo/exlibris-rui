@@ -270,7 +270,7 @@ p { margin: 0; }
 .quote blockquote { margin: 0; font: italic 400 19px/1.5 var(--serif); color: var(--ink); letter-spacing: -.005em; }
 .quote figcaption { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
 .quote figcaption a { color: var(--gold-text); text-decoration: none; font-weight: 600; }
-.quote .link { padding: 4px 10px; min-height: 30px; border-radius: 999px; background: var(--fill); color: var(--ink); font-size: 12.5px; }
+.quote .link { flex-shrink: 0; white-space: nowrap; line-height: 1; display: inline-flex; align-items: center; padding: 4px 12px; min-height: 30px; border-radius: 999px; background: var(--fill); color: var(--ink); font-size: 12.5px; }
 .card .quote, .quote.in-card { padding-left: 30px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -442,3 +442,6 @@ p { margin: 0; }
 .ph-small img { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%) rotate(-1.5deg); max-width: min(78vw, 544px); max-height: 44vh; border: 8px solid #F5F1E8; border-bottom-width: 26px; box-shadow: 0 18px 40px rgba(0,0,0,.5); border-radius: 2px; }
 .sp-foto .ph-prints { transition: opacity .8s ease; }
 .sp-foto .ph-prints.off { opacity: 0; }
+
+.theme-pick { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow: auto; }
+.theme-pick .pill { min-height: 34px; padding: 6px 12px; font-size: 13.5px; }

@@ -281,12 +281,39 @@ function editSheet(b) {
       <div class="field"><label for="e-p">Páginas</label><input id="e-p" inputmode="numeric" value="${esc(b.pages || '')}"></div>
     </div>
     <div class="field"><label for="e-e">Editora</label><input id="e-e" value="${esc(b.publisher || '')}"></div>
+    <div class="field"><label>Temas</label>
+      <div class="theme-pick" id="e-th"></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="e-nt" placeholder="Outro tema…" style="flex:1"><button class="btn light" data-addth type="button">Juntar</button></div>
+    </div>
     <div class="field"><label for="e-s">Resumo</label><textarea id="e-s" rows="7">${esc(b.summary || '')}</textarea></div>
     <div class="field"><label for="e-c">Endereço da capa (opcional)</label><input id="e-c" value="${esc(b.cover || '')}"></div>
     <button class="btn block" data-ok>Guardar</button>
   `, (el, close) => {
+    // Temas: os já usados na biblioteca (os deste livro primeiro) e os novos que se juntarem
+    const chosen = new Set(b.themes || []);
+    const options = [...new Set([...(b.themes || []), ...allThemes().map(([t]) => t)])];
+    const box = el.querySelector('#e-th');
+    const drawThemes = () => {
+      box.innerHTML = options.map((t, i) => `<button type="button" class="pill ${chosen.has(t) ? 'on' : ''}" data-th="${i}">${esc(t)}</button>`).join('') || '<p class="xs muted">Ainda não há temas. Escreve um em baixo.</p>';
+      box.querySelectorAll('[data-th]').forEach((x) => x.onclick = () => { const t = options[+x.dataset.th]; chosen.has(t) ? chosen.delete(t) : chosen.add(t); drawThemes(); });
+    };
+    drawThemes();
+    const addTheme = () => {
+      const inp = el.querySelector('#e-nt');
+      const t = inp.value.trim().replace(/^./, (c) => c.toUpperCase());
+      if (!t) return;
+      const same = options.find((o) => o.toLowerCase() === t.toLowerCase());
+      if (!same) options.unshift(t);
+      chosen.add(same || t);
+      inp.value = '';
+      drawThemes();
+    };
+    el.querySelector('[data-addth]').onclick = addTheme;
+    el.querySelector('#e-nt').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addTheme(); } };
     el.querySelector('[data-ok]').onclick = async () => {
       const v = (id) => el.querySelector(id).value.trim();
+      const newThemes = [...chosen];
+      if (newThemes.join('|') !== (b.themes || []).join('|')) Object.assign(b, { themes: newThemes, themesManual: true });
       Object.assign(b, {
         title: v('#e-t') || b.title,
         authors: v('#e-a').split(',').map((s) => s.trim()).filter(Boolean),

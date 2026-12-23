@@ -2,7 +2,7 @@
 // no aparelho (sobrevive a fechar a app) e são lidas uma a uma pela IA; os livros entram
 // logo na biblioteca, com o local e a estante onde foram fotografados.
 import { createStore, get, set } from 'idb-keyval';
-import { allBooks, saveBook, getHouse, saveHouse, library } from './db.js';
+import { allBooks, saveBook, deleteBook, getHouse, saveHouse, library } from './db.js';
 import { hasAI, readSpines } from './ai.js';
 import { byTitleAuthor, sameBook, spineColor } from './books.js';
 import { queueEnrich } from './enrich.js';
@@ -194,4 +194,43 @@ function olCover(isbn) {
 export function retryCovers() {
   const due = allBooks().filter((b) => !b.demo && !b.cover && Date.now() - (b.coverTriedAt || 0) > 3 * 3600 * 1000).slice(0, 80);
   if (due.length) fillDetails(due.map((b) => b.id));
+}
+
+// Livros repetidos (mesmo ISBN, ou mesmo título e autor) juntam-se num só, sem perder nada:
+// fica o que tem sítio na estante, e dos outros vêm resumos, citações, empréstimos e edições à mão.
+const nk = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+export async function mergeDuplicates() {
+  const groups = new Map();
+  for (const b of allBooks()) {
+    if (b.wish || b.demo) continue;
+    const key = `${nk(b.title)}|${nk((b.authors || [])[0])}`;
+    if (!nk(b.title)) continue;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(b);
+  }
+  let merged = 0;
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    // Dois exemplares em sítios diferentes podem ser mesmo dois livros: só junta se não estiverem em estantes diferentes
+    const cases = new Set(list.map((b) => b.loc?.case).filter(Boolean));
+    if (cases.size > 1) continue;
+    const score = (b) => (b.loc?.shelf ? 10 : 0) + (b.edited ? 5 : 0) + Object.values(b).filter((v) => v !== '' && v != null).length / 100;
+    list.sort((a, b) => score(b) - score(a));
+    const base = { ...list[0] };
+    for (const o of list.slice(1)) {
+      for (const [k, v] of Object.entries(o)) if ((base[k] === undefined || base[k] === '' || base[k] === null || (Array.isArray(base[k]) && !base[k].length)) && v !== undefined) base[k] = v;
+      if (o.summarySource === 'rui' && base.summarySource !== 'rui') Object.assign(base, { summary: o.summary, summarySource: 'rui' });
+      if (o.themesManual && !base.themesManual) Object.assign(base, { themes: o.themes, themesManual: true });
+      const qs = [...(base.quotes || []), ...(o.quotes || []), ...(o.quote?.source === 'rui' ? [o.quote] : [])];
+      base.quotes = qs.filter((q, i) => q?.text && qs.findIndex((x) => x.text === q.text) === i);
+      base.loanHistory = [...(base.loanHistory || []), ...(o.loanHistory || [])];
+      if (!base.loan?.to && o.loan?.to) base.loan = o.loan;
+      if (o.fav) base.fav = true;
+      if (o.status && o.status !== 'porler' && (!base.status || base.status === 'porler')) base.status = o.status;
+      await deleteBook(o.id);
+      merged += 1;
+    }
+    await saveBook(base);
+  }
+  return merged;
 }
