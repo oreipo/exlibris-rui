@@ -14,6 +14,7 @@ import { isPortuguese } from './lang.js';
 import { library } from './db.js';
 import { renderLists, renderSettings } from './views/lists.js';
 import { renderSplash } from './views/splash.js';
+import { renderCitations } from './views/citations.js';
 import { renderIdeas } from './views/ideas.js';
 import { renderSurvey } from './views/survey.js';
 import { renderArrange } from './views/arrange.js';
@@ -36,6 +37,7 @@ const routes = [
   [/^\/encomendas$/, renderOrders, 'listas'],
   [/^\/definicoes$/, renderSettings, null],
   [/^\/ideias$/, renderIdeas, 'listas'],
+  [/^\/citacoes$/, renderCitations, 'biblioteca'],
   [/^\/levantamento$/, renderSurvey, null],
   [/^\/arrumar$/, renderArrange, null],
   [/^\/abertura(?:\/(\w+))?$/, renderSplash, null],

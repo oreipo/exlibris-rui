@@ -153,7 +153,7 @@ export function renderLibrary(el) {
   const drawQuote = (q) => {
     qEl.innerHTML = `<blockquote>${esc(q.text).replace(/ \/ /g, '<br>')}</blockquote>
       <figcaption>${q.bookId ? `<a href="#/livro/${q.bookId}">` : '<span>'}${esc(q.author)}${q.title ? `, <i>${esc(q.title)}</i>` : ''}${q.bookId ? '</a>' : '</span>'}
-      <button class="link" data-nq aria-label="Outra citação">Outra</button></figcaption>`;
+      <button class="link" data-nq aria-label="Outra citação">Outra</button><a class="link" href="#/citacoes" style="margin-left:10px">Todas</a></figcaption>`;
     qEl.querySelector('[data-nq]').onclick = () => drawQuote(nextQuote());
   };
   drawQuote(quoteForSession());

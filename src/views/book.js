@@ -200,7 +200,7 @@ function moreSheet(b) {
   });
 }
 
-function quoteSheet(b) {
+export function quoteSheet(b) {
   sheet(`
     <h2 class="title-l">Citação</h2>
     <p class="hint">Aparece de vez em quando no início da biblioteca.</p>

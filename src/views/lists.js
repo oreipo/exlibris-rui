@@ -33,6 +33,10 @@ export function renderLists(el) {
           <span class="num" style="font:600 17px var(--serif);color:var(--muted)">${n}</span>${icon('next', 18, 'style="color:#B5B9C4"')}
         </a>`).join('')}
     </div>
+    <a class="card idea-link" href="#/citacoes">
+      <div class="loc-ico" style="background:var(--cream);color:var(--gold-d, #C98A1B)">${icon('quote', 22)}</div>
+      <div style="flex:1"><p style="font:600 18px var(--serif)">Citações</p><p class="small muted">Todas as frases guardadas dos teus livros</p></div>${icon('next', 18)}
+    </a>
     <a class="card idea-link" href="#/levantamento">
       <div class="loc-ico" style="background:var(--ink);color:var(--gold)">${icon('camera', 22)}</div>
       <div style="flex:1"><p style="font:600 18px var(--serif)">Levantamento dos livros</p><p class="small muted">Fotografar todas as estantes e arrumar por temas</p></div>${icon('next', 18)}
