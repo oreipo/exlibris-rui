@@ -16,7 +16,7 @@ import { renderSplash } from './views/splash.js';
 import { renderIdeas } from './views/ideas.js';
 import { renderSurvey } from './views/survey.js';
 import { renderArrange } from './views/arrange.js';
-import { run as runSurvey } from './survey.js';
+import { run as runSurvey, ensurePlaces } from './survey.js';
 import { autoOn, syncOrders, connect } from './autoorders.js';
 
 const app = document.getElementById('app');
@@ -83,6 +83,8 @@ export function refresh() {
 
 async function start() {
   await Promise.all([loadAll(), loadMeta()]);
+  // Fórum, Casa e Carapinha, com as 8 estantes, existem sempre (sem mexer no que já lá está)
+  await ensurePlaces();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   window.addEventListener('hashchange', route);
   let pending = false;

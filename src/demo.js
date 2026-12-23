@@ -134,6 +134,7 @@ export async function clearDemo() {
   for (const b of allBooks().filter((x) => x.demo)) await deleteBook(b.id);
   const house = getHouse();
   house.rooms = house.rooms.filter((r) => !r.demo);
-  if (!house.rooms.length) house.rooms.push({ id: 'sala', name: 'Sala', cases: [{ id: 'sala-1', name: 'Estante 1', note: '', shelves: 5 }] });
   await saveHouse(house);
+  const { ensurePlaces } = await import('./survey.js');
+  await ensurePlaces();
 }

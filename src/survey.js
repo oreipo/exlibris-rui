@@ -24,10 +24,12 @@ export async function ensurePlaces() {
       if (!room.cases.some((c) => c.id === id)) { room.cases.push({ id, name, note: '', shelves: 5, cols: 1 }); changed = true; }
     }
   }
-  // A "Sala" vazia de origem deixa de fazer sentido
-  const before = house.rooms.length;
+  // A "Sala" vazia de origem deixa de fazer sentido; os três locais do Rui ficam à frente
+  const before = house.rooms.map((r) => r.id).join();
   house.rooms = house.rooms.filter((r) => r.id !== 'sala' || library().some((b) => b.loc?.room === 'sala'));
-  if (changed || house.rooms.length !== before) await saveHouse(house);
+  const order = SURVEY_PLACES.map((p) => p.id);
+  house.rooms.sort((a, b) => (order.includes(a.id) ? order.indexOf(a.id) : 99) - (order.includes(b.id) ? order.indexOf(b.id) : 99));
+  if (changed || house.rooms.map((r) => r.id).join() !== before) await saveHouse(house);
 }
 
 // ---------- fila de fotos ----------
