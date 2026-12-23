@@ -1,5 +1,5 @@
 import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettings, newId } from '../db.js';
-import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt, isModular, cellName } from '../ui.js';
+import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt, isModular, cellName, quoteHtml } from '../ui.js';
 import { caseSheet } from './shelves.js';
 import { spineColor, coverCandidates } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
@@ -95,7 +95,7 @@ export function renderBook(el, id) {
       ${(!b.summary || (hasAI() && b.summarySource !== 'ia' && b.summarySource !== 'rui')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
     </div>
 
-    ${myQuotes(b).map((q, i) => `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${esc(q.text)}</blockquote><figcaption><span>Citação escolhida${q.page ? ` · p. ${esc(q.page)}` : ''}</span><button class="link" data-qrm="${i}">Apagar</button></figcaption></figure>`).join('')}
+    ${myQuotes(b).map((q, i) => `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${quoteHtml(q.text)}</blockquote><figcaption><span>Citação escolhida${q.page ? ` · p. ${esc(q.page)}` : ''}${q.chapter ? ` · ${esc(q.chapter)}` : ''}</span><button class="link" data-qrm="${i}">Apagar</button></figcaption></figure>`).join('')}
     ${b.quote?.text && b.quote.source === 'ia' ? `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${esc(b.quote.text)}</blockquote><figcaption><span>Citação sugerida pela IA</span></figcaption></figure>` : ''}
     <button class="btn light block" data-q>${icon('camera', 18)} ${myQuotes(b).length ? 'Guardar outra citação' : 'Guardar uma citação deste livro'}</button>
 

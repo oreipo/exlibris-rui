@@ -1,5 +1,5 @@
 // Citação do dia na abertura da Biblioteca: primeiro dos livros que o Rui tem.
-import { library } from './db.js';
+import { library, quoteBooks } from './db.js';
 
 // Citações conhecidas, usadas quando ainda não há citações dos livros dele.
 const CLASSICS = [
@@ -19,11 +19,11 @@ const KEY = 'exl-last-quote';
 export function pickQuote() {
   const books = library();
   const mine = [], ai = [];
-  for (const b of books) {
-    const meta = { author: (b.authors || [])[0] || '', title: b.title, bookId: b.id };
+  for (const b of quoteBooks()) {
+    const meta = { author: (b.authors || [])[0] || '', title: b.title, bookId: b.quotesOnly ? null : b.id, page: '' };
     const list = [...(b.quotes || [])];
     if (b.quote?.text && !list.some((q) => q.text === b.quote.text)) list.push(b.quote);
-    for (const q of list) if (q?.text) (q.source === 'rui' ? mine : ai).push({ text: q.text, ...meta, mine: q.source === 'rui' });
+    for (const q of list) if (q?.text) (q.source === 'rui' ? mine : ai).push({ ...meta, text: q.text, page: q.page || '', mine: q.source === 'rui' });
   }
   const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const authors = new Set(books.flatMap((b) => (b.authors || []).map(norm)));

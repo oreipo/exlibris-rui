@@ -14,6 +14,8 @@ import { isPortuguese } from './lang.js';
 import { library } from './db.js';
 import { renderLists, renderSettings } from './views/lists.js';
 import { renderSplash } from './views/splash.js';
+import { renderNotesImport } from './views/notesimport.js';
+import { adoptLooseQuotes } from './notesquotes.js';
 import { renderCitations } from './views/citations.js';
 import { renderThemes } from './views/themes.js';
 import { renderIdeas } from './views/ideas.js';
@@ -40,6 +42,7 @@ const routes = [
   [/^\/definicoes$/, renderSettings, null],
   [/^\/ideias$/, renderIdeas, 'listas'],
   [/^\/citacoes$/, renderCitations, 'citacoes'],
+  [/^\/citacoes\/notas$/, renderNotesImport, 'citacoes'],
   [/^\/temas$/, renderThemes, 'descobrir'],
   [/^\/levantamento$/, renderSurvey, null],
   [/^\/arrumar$/, renderArrange, null],
@@ -145,7 +148,7 @@ async function start() {
   // Fotos do levantamento que ficaram por ler
   runSurvey();
   // Listas de livros feitas a partir das fotos, publicadas no site
-  syncLists().then(() => mergeDuplicates()).then((n) => { if (n) toast(`Juntei ${n} livros que estavam repetidos`, 4000); setTimeout(retryCovers, 20000); });
+  syncLists().then(() => mergeDuplicates()).then(async (n) => { await adoptLooseQuotes().catch(() => 0); return n; }).then((n) => { if (n) toast(`Juntei ${n} livros que estavam repetidos`, 4000); setTimeout(retryCovers, 20000); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncLists(); });
   // Resumos que ficaram noutra língua: procurar versão em português
   // Com chave de IA: todos os livros que ainda não têm resumo e temas feitos pela IA (também os que já cá estavam)

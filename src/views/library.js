@@ -1,9 +1,10 @@
-import { library, wishlist, getSettings } from '../db.js';
+import { library, wishlist, getSettings, quoteBooks } from '../db.js';
 import { orders } from './orders.js';
 import { quoteForSession, nextQuote } from '../quotes.js';
 import { loadNovelties, cachedNovelties } from '../novelties.js';
 import { novStrip, bindNov } from './novstrip.js';
-import { esc, icon, cover, authorLine, locText, greeting, norm, statusLabel } from '../ui.js';
+import { esc, icon, cover, authorLine, locText, greeting, norm, statusLabel, quoteHtml, sheet } from '../ui.js';
+import { excerpt } from '../notesquotes.js';
 
 let filter = 'todos';
 let query = '';
@@ -151,10 +152,12 @@ export function renderLibrary(el) {
 
   const qEl = el.querySelector('#quote');
   const drawQuote = (q) => {
-    qEl.innerHTML = `<blockquote>${esc(q.text).replace(/ \/ /g, '<br>')}</blockquote>
+    const ex = excerpt(q.text);
+    qEl.innerHTML = `<blockquote>${ex.cut ? esc(ex.text) : quoteHtml(q.text)}</blockquote>${ex.cut ? '<button class="link" data-full style="margin:-4px 0 8px">Ler a citação toda</button>' : ''}
       <figcaption>${q.bookId ? `<a href="#/livro/${q.bookId}">` : '<span>'}${esc(q.author)}${q.title ? `, <i>${esc(q.title)}</i>` : ''}${q.bookId ? '</a>' : '</span>'}
       <button class="link" data-nq aria-label="Outra citação">Outra</button></figcaption>`;
     qEl.querySelector('[data-nq]').onclick = () => drawQuote(nextQuote());
+    qEl.querySelector('[data-full]')?.addEventListener('click', () => sheet(`<figure class="quote" style="padding:8px 4px 0 30px"><blockquote style="font-size:17px">${quoteHtml(q.text)}</blockquote><figcaption><span>${esc(q.author)}${q.title ? `, <i>${esc(q.title)}</i>` : ''}${q.page ? ` · p. ${esc(q.page)}` : ''}</span></figcaption></figure>`));
   };
   drawQuote(quoteForSession());
   const novSec = el.querySelector('#lib-nov');
@@ -241,5 +244,5 @@ export function renderBookList(el, kind, arg) {
 export { statusLabel };
 
 function quoteCount() {
-  return library().reduce((n, b) => n + (b.quotes?.length || 0) + (b.quote?.text && !(b.quotes || []).some((q) => q.text === b.quote.text) ? 1 : 0), 0);
+  return quoteBooks().reduce((n, b) => n + (b.quotes?.length || 0) + (b.quote?.text && !(b.quotes || []).some((q) => q.text === b.quote.text) ? 1 : 0), 0);
 }

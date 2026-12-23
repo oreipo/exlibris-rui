@@ -18,7 +18,9 @@ export async function loadAll() {
 }
 
 export function allBooks() { return cache ? [...cache.values()] : []; }
-export function library() { return allBooks().filter((b) => !b.wish); }
+export function library() { return allBooks().filter((b) => !b.wish && !b.quotesOnly); }
+/** Livros com citações: os da biblioteca e os registos só de citações (livros que ele não tem). */
+export function quoteBooks() { return allBooks().filter((b) => !b.wish); }
 export function wishlist() { return allBooks().filter((b) => b.wish); }
 export function getBook(id) { return cache?.get(id); }
 

@@ -1,11 +1,11 @@
 // Biblioteca de citações: todas as frases guardadas, de todos os livros.
-import { library, getBook } from '../db.js';
-import { esc, icon, sheet, cover, authorLine, norm } from '../ui.js';
+import { library, getBook, quoteBooks } from '../db.js';
+import { esc, icon, sheet, cover, authorLine, norm, quoteHtml } from '../ui.js';
 import { myQuotes, quoteSheet } from './book.js';
 
 function allQuotes() {
   const out = [];
-  for (const b of library()) {
+  for (const b of quoteBooks()) {
     for (const q of myQuotes(b)) out.push({ ...q, mine: true, book: b });
     if (b.quote?.text && b.quote.source !== 'rui') out.push({ ...b.quote, mine: false, book: b });
   }
@@ -22,16 +22,17 @@ export function renderCitations(el, filter = 'todas') {
     const list = all.filter((q) => (f === 'rui' ? q.mine : f === 'ia' ? !q.mine : true))
       .filter((q) => !t || norm(`${q.text} ${q.book.title} ${authorLine(q.book)}`).includes(t));
     el.querySelector('#cit-list').innerHTML = list.length ? list.map((q) => `
-      <a class="card quote cit" href="#/livro/${q.book.id}" style="display:block;text-decoration:none;padding:20px 20px 16px 44px">
-        <blockquote>${esc(q.text).replace(/ \/ /g, '<br>')}</blockquote>
-        <figcaption><span><b>${esc(q.book.title)}</b>${authorLine(q.book) ? ` · ${esc(authorLine(q.book))}` : ''}${q.page ? ` · p. ${esc(q.page)}` : ''}</span></figcaption>
-        <p class="xs" style="margin-top:6px;color:${q.mine ? 'var(--gold-d, #C98A1B)' : 'var(--muted)'}">${q.mine ? 'Guardada pelo Rui' : 'Sugerida pela IA'}</p>
-      </a>`).join('') : `<p class="muted" style="text-align:center;padding:24px 0">${all.length ? 'Nenhuma citação com essa procura.' : 'Ainda não há citações. Toca em “Juntar uma citação” para guardar a primeira.'}</p>`;
+      <${q.book.quotesOnly ? 'div' : 'a'} class="card quote cit" ${q.book.quotesOnly ? '' : `href="#/livro/${q.book.id}"`} style="display:block;text-decoration:none;padding:20px 20px 16px 44px">
+        <blockquote class="${q.text.length > 420 ? 'long' : ''}">${quoteHtml(q.text)}</blockquote>
+        <figcaption><span><b>${esc(q.book.title)}</b>${authorLine(q.book) ? ` · ${esc(authorLine(q.book))}` : ''}${q.page ? ` · p. ${esc(q.page)}` : ''}${q.chapter ? ` · ${esc(q.chapter)}` : ''}</span></figcaption>
+        <p class="xs" style="margin-top:6px;color:${q.mine ? 'var(--gold-d, #C98A1B)' : 'var(--muted)'}">${q.mine ? 'Guardada pelo Rui' : 'Sugerida pela IA'}${q.book.quotesOnly ? ' · livro que não está na biblioteca' : ''}</p>
+      </${q.book.quotesOnly ? 'div' : 'a'}>`).join('') : `<p class="muted" style="text-align:center;padding:24px 0">${all.length ? 'Nenhuma citação com essa procura.' : 'Ainda não há citações. Toca em “Juntar uma citação” para guardar a primeira.'}</p>`;
     el.querySelectorAll('[data-f]').forEach((c) => c.classList.toggle('on', c.dataset.f === f));
   };
   el.innerHTML = `
     <div class="topbar"><h1 class="title-xl">Citações</h1></div>
     <button class="btn gold block" data-add>${icon('camera', 20)} Juntar uma citação</button>
+    <a class="btn light block" href="#/citacoes/notas" style="margin-top:8px">${icon('note', 20)} Trazer citações das Notas</a>
     <label class="search" style="margin-top:12px">${icon('search', 20)}<input id="cit-q" type="search" placeholder="Procurar uma frase, livro ou autor…" aria-label="Procurar citações"></label>
     <div class="filters" style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap">
       <button class="pill" data-f="todas">Todas ${all.length}</button>
@@ -46,6 +47,11 @@ export function renderCitations(el, filter = 'todas') {
   q.oninput = () => draw(f, q.value);
   el.querySelectorAll('[data-f]').forEach((c) => c.onclick = () => { f = c.dataset.f; draw(f, q.value); });
   el.querySelector('[data-add]').onclick = () => pickBook();
+  el.querySelector('#cit-list').addEventListener('click', (e) => {
+    const bq = e.target.closest('blockquote.long');
+    if (!bq) return;
+    if (!bq.classList.contains('open')) { e.preventDefault(); bq.classList.add('open'); }
+  });
 }
 
 // Escolher o livro a que pertence a citação e abrir a folha de guardar

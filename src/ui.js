@@ -13,6 +13,8 @@ const P = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  note: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
   shelves: '<path d="M4 3v18M20 3v18M4 9h16M4 15h16M4 21h16"/><path d="M7 9V5M10 9V6M15 15v-4M17 15v-3"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -149,3 +151,6 @@ export function download(name, text, type = 'application/json') {
 
 /** Ordem alfabética portuguesa, sem ligar a maiúsculas nem acentos. */
 export const byPt = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
+
+/** Texto de citação para HTML: mantém as mudanças de linha (e os " / " dos versos). */
+export function quoteHtml(text) { return esc(text).replace(/ \/ /g, '<br>').replace(/\n/g, '<br>'); }

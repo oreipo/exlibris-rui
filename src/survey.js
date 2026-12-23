@@ -204,7 +204,7 @@ const nk = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 export async function mergeDuplicates() {
   const groups = new Map();
   for (const b of allBooks()) {
-    if (b.wish || b.demo) continue;
+    if (b.wish || b.demo || b.quotesOnly) continue;
     const key = `${nk(b.title)}|${nk((b.authors || [])[0])}`;
     if (!nk(b.title)) continue;
     if (!groups.has(key)) groups.set(key, []);
