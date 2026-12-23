@@ -10,7 +10,7 @@ import { queueEnrich } from './enrich.js';
 // Locais e estantes do Rui (pedido do Vasco, 22 dez)
 export const SURVEY_PLACES = [
   { id: 'forum', name: 'Fórum', cases: [['forum-escritorio', 'Estante escritório RM'], ['forum-entrada', 'Estante entrada escritório RM']] },
-  { id: 'casa', name: 'Casa', cases: [['casa-escritorio', 'Estante do escritório'], ['casa-corredor', 'Estante do corredor']] },
+  { id: 'casa', name: 'Casa', cases: [['casa-escritorio', 'Estante do escritório', { shelves: 6, cols: 5, note: 'Os dois cubos da esquerda só têm as 3 filas de cima' }], ['casa-corredor', 'Estante do corredor']] },
   { id: 'carapinha', name: 'Carapinha', cases: [['carapinha-entrada', 'Estante da entrada'], ['carapinha-corredor', 'Estante do corredor'], ['carapinha-quarto', 'Estante do quarto'], ['carapinha-cave', 'Estante da cave']] },
 ];
 
@@ -20,8 +20,11 @@ export async function ensurePlaces() {
   for (const p of SURVEY_PLACES) {
     let room = house.rooms.find((r) => r.id === p.id);
     if (!room) { room = { id: p.id, name: p.name, cases: [] }; house.rooms.push(room); changed = true; }
-    for (const [id, name] of p.cases) {
-      if (!room.cases.some((c) => c.id === id)) { room.cases.push({ id, name, note: '', shelves: 5, cols: 1 }); changed = true; }
+    for (const [id, name, shape] of p.cases) {
+      const cur = room.cases.find((c) => c.id === id);
+      if (!cur) { room.cases.push({ id, name, note: '', shelves: 5, cols: 1, ...shape }); changed = true; }
+      // Estante ainda com a forma de origem e já sabemos como é por dentro (foto de longe)
+      else if (shape && (cur.cols || 1) === 1 && cur.shelves === 5) { Object.assign(cur, shape); changed = true; }
     }
   }
   // A "Sala" vazia de origem deixa de fazer sentido; os três locais do Rui ficam à frente
@@ -144,7 +147,12 @@ export async function importSurvey(data) {
     const b = { ...raw, authors: raw.authors || (raw.author ? [raw.author] : []) };
     delete b.author;
     const same = allBooks().find((x) => x.id === b.id || (!x.demo && x.loc?.room === b.loc?.room && (!b.loc?.case || !x.loc?.case || x.loc.case === b.loc.case) && sameBook(x, b)));
-    if (same) { repeated += 1; continue; }
+    if (same) {
+      repeated += 1;
+      // Já cá estava sem cubo/prateleira: fica com o sítio que o levantamento traz
+      if (b.loc?.shelf && !same.loc?.shelf && same.loc?.room === b.loc.room) await saveBook({ ...same, loc: { ...same.loc, ...b.loc } });
+      continue;
+    }
     const saved = await saveBook({ status: 'porler', color: spineColor(b.title), survey: true, addedVia: 'levantamento', ...b });
     added.push(saved.id);
   }
