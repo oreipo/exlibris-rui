@@ -1,3 +1,4 @@
+import { nextQuote } from '../quotes.js';
 // Ecrã de abertura: várias capas à escolha (Definições › Abertura).
 import { getSettings, saveSettings } from '../db.js';
 import { esc, icon } from '../ui.js';
@@ -176,6 +177,7 @@ export function renderSplash(el, style) {
   if (id === 'foto') startPhotos(el);
   el.querySelector('[data-enter]').onclick = async () => {
     await saveSettings({ seenSplash: true });
+    nextQuote();
     let to = '#/biblioteca';
     try { to = sessionStorage.getItem('exl-resume') || to; sessionStorage.removeItem('exl-resume'); } catch { /* */ }
     location.hash = to;

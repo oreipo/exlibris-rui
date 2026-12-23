@@ -17,40 +17,38 @@ const CLASSICS = [
 const KEY = 'exl-last-quote';
 
 export function pickQuote() {
-  const own = library()
-    .filter((b) => b.quote?.text)
-    .map((b) => ({ text: b.quote.text, author: (b.authors || [])[0] || '', title: b.title, bookId: b.id }));
+  const books = library();
+  const mine = [], ai = [];
+  for (const b of books) {
+    const meta = { author: (b.authors || [])[0] || '', title: b.title, bookId: b.id };
+    const list = [...(b.quotes || [])];
+    if (b.quote?.text && !list.some((q) => q.text === b.quote.text)) list.push(b.quote);
+    for (const q of list) if (q?.text) (q.source === 'rui' ? mine : ai).push({ text: q.text, ...meta, mine: q.source === 'rui' });
+  }
   const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const authors = new Set(library().flatMap((b) => (b.authors || []).map(norm)));
-  // Clássicos de autores que ele tem contam como "dele"
+  const authors = new Set(books.flatMap((b) => (b.authors || []).map(norm)));
   const classicsOwned = CLASSICS.filter((q) => authors.has(norm(q.author)));
-  let pool = own.length >= 3 ? own : [...own, ...classicsOwned];
-  if (pool.length < 3) pool = [...pool, ...CLASSICS];
+  // As que o Rui guardou contam a triplicar; os clássicos só entram enquanto há poucas
+  let pool = [...mine, ...mine, ...mine, ...ai];
+  if (mine.length + ai.length < 6) pool = [...pool, ...classicsOwned, ...(mine.length + ai.length < 3 ? CLASSICS : [])];
+  if (!pool.length) pool = CLASSICS;
   let last = '';
-  try { last = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || ''; } catch { /* sem armazenamento */ }
-  const options = pool.length > 1 ? pool.filter((q) => q.text !== last) : pool;
-  const q = options[Math.floor(Math.random() * options.length)];
-  return q;
+  try { last = localStorage.getItem(KEY) || ''; } catch { /* sem armazenamento */ }
+  const options = pool.filter((q) => q.text !== last);
+  const from = options.length ? options : pool;
+  return from[Math.floor(Math.random() * from.length)];
 }
 
-/** Guarda a escolhida para a sessão: muda a cada abertura da app, não a cada toque. */
+/** Uma citação por abertura da app (muda também ao voltar à app, tal como a fotografia). */
 let current = null;
 export function quoteForSession() {
   if (current) return current;
-  try {
-    const s = sessionStorage.getItem('exl-quote-now');
-    if (s) { current = JSON.parse(s); return current; }
-  } catch { /* nada */ }
   current = pickQuote();
-  try {
-    sessionStorage.setItem('exl-quote-now', JSON.stringify(current));
-    localStorage.setItem(KEY, current.text);
-  } catch { /* nada */ }
+  try { localStorage.setItem(KEY, current.text); } catch { /* nada */ }
   return current;
 }
 
 export function nextQuote() {
-  try { sessionStorage.removeItem('exl-quote-now'); } catch { /* nada */ }
   current = null;
   return quoteForSession();
 }

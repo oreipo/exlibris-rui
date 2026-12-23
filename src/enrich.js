@@ -55,7 +55,7 @@ async function run() {
           keywords: out.keywords,
           themes: out.themes,
           genre: out.genre,
-          quote: out.quote?.trim() ? { text: out.quote.trim(), source: 'ia' } : (b.quote?.source === 'rui' ? b.quote : null),
+          quote: b.quote?.source === 'rui' ? b.quote : (out.quote?.trim() ? { text: out.quote.trim(), source: 'ia' } : null),
           summarySource: mine ? 'rui' : 'ia',
         });
       } else if (!b.summary || !isPortuguese(b.summary)) {
