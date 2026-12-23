@@ -1,7 +1,7 @@
 // Encomendas: do clique na loja até o livro chegar à estante.
 import { allBooks, saveBook, getBook, getSettings } from '../db.js';
 import { esc, icon, cover, authorLine, sheet, toast, fmtDate } from '../ui.js';
-import { byTitleAuthor, sameBook, spineColor, cleanIsbn } from '../books.js';
+import { byTitleAuthor, sameBook, spineColor } from '../books.js';
 import { hasAI, extractOrder, fileToJpegB64 } from '../ai.js';
 import { queueEnrich } from '../enrich.js';
 import { pickLocation } from './book.js';
@@ -9,14 +9,12 @@ import { autoOn, syncOrders, notifyArrived, connect, disconnect } from '../autoo
 
 export const STORES = [
   { id: 'wook', name: 'Wook', url: (q) => `https://www.wook.pt/pesquisa?keyword=${q}` },
-  // Bertrand: pesquisa no caminho do endereço; vai melhor com o ISBN ou só o título (sem autor nem pontuação)
-  { id: 'bertrand', name: 'Bertrand', url: (q, b) => `https://www.bertrand.pt/pesquisa/${b?.isbn ? cleanIsbn(b.isbn) : encodeURIComponent(plain(b?.title) || decodeURIComponent(q))}` },
+  // Bertrand recusa (403) a pesquisa direta vinda do telemóvel: pesquisa no Google só dentro de bertrand.pt
+  { id: 'bertrand', name: 'Bertrand', url: (q) => `https://www.google.com/search?q=site%3Abertrand.pt+${q}` },
   { id: 'fnac', name: 'Fnac', url: (q) => `https://www.fnac.pt/SearchResult/ResultList.aspx?Search=${q}` },
   { id: 'almedina', name: 'Almedina', url: (q) => `https://www.almedina.net/catalogsearch/result/?q=${q}` },
   { id: 'amazon', name: 'Amazon', url: (q) => `https://www.amazon.es/s?k=${q}&i=stripbooks` },
 ];
-
-const plain = (t) => (t || '').replace(/[¿?¡!:;,.()«»"“”/\\]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 const STATUS = { encomendado: 'Encomendado', caminho: 'A caminho', entregue: 'Entregue', chegou: 'Chegou', cancelado: 'Cancelada' };
 
