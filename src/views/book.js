@@ -78,7 +78,8 @@ export function renderBook(el, id) {
       <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('hand')}</div>
       <div style="flex:1"><p class="xs muted">Emprestado</p><p style="font-weight:600">${esc(b.loan.to)}</p><p class="xs muted">desde ${fmtDate(b.loan.date)}</p></div>
       <button class="pill" data-return>Devolvido</button>
-    </div>` : ''}
+    </div>` : `
+    <button class="btn light block" data-lend>${icon('hand', 20)} Emprestar este livro</button>`}
     `}
 
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
@@ -149,6 +150,7 @@ export function renderBook(el, id) {
       renderBook(el, id);
     } catch { toast('Não consegui usar esta foto'); }
   });
+  el.querySelector('[data-lend]')?.addEventListener('click', () => lendSheet(b));
   el.querySelector('[data-return]')?.addEventListener('click', () => save({ loan: null, loanHistory: [...(b.loanHistory || []), { ...b.loan, back: Date.now() }] }, 'Devolvido. Bem-vindo a casa!'));
   el.querySelector('[data-enrich]')?.addEventListener('click', () => { queueEnrich([b.id], { force: true }); setTimeout(() => location.hash === `#/livro/${b.id}` && renderBook(el, id), 50); });
   el.querySelector('[data-q]').onclick = () => quoteSheet(b);
