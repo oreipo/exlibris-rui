@@ -1,5 +1,5 @@
 import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettings, newId } from '../db.js';
-import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt } from '../ui.js';
+import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt, isModular, cellName } from '../ui.js';
 import { caseSheet } from './shelves.js';
 import { spineColor } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
@@ -344,7 +344,7 @@ export function pickLocation(current, { withPos = false, title = 'Onde está?', 
       const room = house.rooms.find((r) => r.id === loc.room) || house.rooms[0];
       if (room && !room.cases.find((c) => c.id === loc.case)) loc.case = room.cases[0]?.id;
       const bc = room?.cases.find((c) => c.id === loc.case);
-      if (bc && loc.shelf > bc.shelves) loc.shelf = 1;
+      if (bc && (loc.shelf > bc.shelves || (isModular(bc) && loc.shelf > (bc.modules[(loc.col || 1) - 1]?.s || 0)))) loc.shelf = 1;
       const grid = isGrid(bc);
       if (bc && grid && loc.col > bc.cols) loc.col = 1;
       el.innerHTML = `<span class="grip"></span>
@@ -355,7 +355,9 @@ export function pickLocation(current, { withPos = false, title = 'Onde está?', 
         ${room ? `<div class="field"><span class="lbl">Estante</span>
           <div class="wrap-chips">${room.cases.map((c) => `<button class="pill ${c.id === bc?.id ? 'on' : ''}" data-case="${c.id}">${esc(c.name)}</button>`).join('')}
           <button class="pill" data-newcase>${icon('plus', 16)} Nova</button></div></div>` : ''}
-        ${bc && grid ? `<div class="field"><span class="lbl">${esc(gridHint || 'Cubo: toca no sítio certo (a 1.ª fila é a de cima)')}</span>
+        ${bc && isModular(bc) ? `<div class="field"><span class="lbl">${esc(gridHint ? gridHint.replace(/cubos?/g, 'prateleira') : 'Prateleira: toca no sítio certo (a 1.ª é a de cima)')}</span>
+          <div class="mod-case pick">${bc.modules.map((m, i) => `<div class="mod">${Array.from({ length: m.s }, (_, j) => `<button class="${j + 1 === +loc.shelf && i + 1 === +loc.col ? 'on' : ''}" data-cell="${j + 1}|${i + 1}" aria-label="${esc(cellName(bc, j + 1, i + 1))}">${j + 1}</button>`).join('')}${'<span class="drawer"><i></i></span>'.repeat(m.d || 0)}</div>`).join('')}</div></div>` : ''}
+        ${bc && grid && !isModular(bc) ? `<div class="field"><span class="lbl">${esc(gridHint || 'Cubo: toca no sítio certo (a 1.ª fila é a de cima)')}</span>
           <div class="cube-pick" style="grid-template-columns:repeat(${bc.cols},minmax(0,1fr))">${Array.from({ length: bc.shelves * bc.cols }, (_, k) => { const r = Math.floor(k / bc.cols) + 1, c = (k % bc.cols) + 1; if (!cubeExists(bc, r, c)) return '<span></span>'; return `<button class="${r === +loc.shelf && c === +loc.col ? 'on' : ''}" data-cell="${r}|${c}" aria-label="Fila ${r}, cubo ${c}">${r}.${c}</button>`; }).join('')}</div></div>` : ''}
         ${bc && !grid ? `<div class="field"><span class="lbl">Prateleira (de cima para baixo)</span>
           <div class="wrap-chips">${Array.from({ length: bc.shelves }, (_, i) => i + 1).map((n) => `<button class="pill ${n === +loc.shelf ? 'gold-on' : ''}" data-shelf="${n}" style="min-width:44px;justify-content:center">${n}</button>`).join('')}</div></div>` : ''}

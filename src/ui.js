@@ -53,7 +53,26 @@ export function authorLine(book) { return (book.authors || []).join(', '); }
 // Estante em grelha de cubos (filas × colunas), como as do Rui
 export function isGrid(bc) { return (bc?.cols || 1) > 1; }
 /** Estantes com forma irregular: cubos que não existem (ex.: "4.1" = fila 4, cubo 1). */
-export function cubeExists(bc, r, c) { return !(bc?.missing || []).includes(`${r}.${c}`); }
+export function cubeExists(bc, r, c) {
+  if (isModular(bc)) return r <= (bc.modules[c - 1]?.s || 0);
+  return !(bc?.missing || []).includes(`${r}.${c}`);
+}
+/** Estante feita de módulos lado a lado, cada um com as suas prateleiras corridas (e gavetas). */
+export function isModular(bc) { return Array.isArray(bc?.modules) && bc.modules.length > 0; }
+/** Nome do sítio dentro da estante: "Fila 3, cubo 5" ou "Módulo 2, prateleira 3". */
+export function cellName(bc, r, c, short = false) {
+  if (isModular(bc)) return short ? `Mód. ${c} · Prat. ${r}` : `Módulo ${c}, prateleira ${r}`;
+  return short ? `Fila ${r} · Cubo ${c}` : `Fila ${r}, cubo ${c}`;
+}
+/** "7, 4+6, 7" ⇄ módulos (o número depois do + são gavetas). */
+export function modulesText(bc) { return (bc?.modules || []).map((m) => m.s + (m.d ? `+${m.d}` : '')).join(', '); }
+export function parseModules(txt) {
+  const mods = String(txt || '').split(/[,;]/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    const [s, d] = x.split('+').map((n) => parseInt(n, 10) || 0);
+    return { s: Math.max(1, Math.min(20, s || 1)), ...(d > 0 ? { d: Math.min(20, d) } : {}) };
+  });
+  return mods.length >= 2 ? mods.slice(0, 8) : null;
+}
 
 export function locText(loc, { short = false } = {}) {
   if (!loc?.room) return 'Sem sítio definido';
@@ -63,7 +82,7 @@ export function locText(loc, { short = false } = {}) {
   const bc = room.cases.find((c) => c.id === loc.case);
   const parts = [room.name];
   if (bc) parts.push(bc.name);
-  if (isGrid(bc) && loc.shelf) parts.push(short ? `Fila ${loc.shelf} · Cubo ${loc.col || 1}` : `Fila ${loc.shelf}, cubo ${loc.col || 1}`);
+  if (isGrid(bc) && loc.shelf) parts.push(cellName(bc, loc.shelf, loc.col || 1, short));
   else if (loc.shelf) parts.push(short ? `Prat. ${loc.shelf}` : `Prateleira ${loc.shelf}`);
   return parts.join(' › ') + (loc.section && !short ? ` · ${loc.section}` : '');
 }

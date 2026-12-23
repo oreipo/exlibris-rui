@@ -1,5 +1,5 @@
 import { library, getHouse, saveHouse, getBook, newId } from '../db.js';
-import { esc, icon, cover, authorLine, sheet, toast, confirmSheet, isGrid, cubeExists } from '../ui.js';
+import { esc, icon, cover, authorLine, sheet, toast, confirmSheet, isGrid, cubeExists, isModular, cellName, modulesText, parseModules } from '../ui.js';
 import { spineColor } from '../books.js';
 
 let state = { room: null, caseIdx: 0, shelf: null, col: 1 };
@@ -26,6 +26,8 @@ export function renderShelves(el, focusId) {
   const roomCount = (r) => books.filter((b) => b.loc?.room === r.id).length;
 
   const grid = isGrid(bc);
+  const mod = isModular(bc);
+  const unit = mod ? 'prateleira' : 'cubo';
   const shelfBooks = (n, col = state.col) => inCase.filter((b) => +b.loc.shelf === n && (!grid || (+b.loc.col || 1) === col)).sort((a, b) => (a.loc.pos || 999) - (b.loc.pos || 999) || a.title.localeCompare(b.title, 'pt'));
 
   // Prateleira aberta por omissão: a primeira com livros
@@ -45,7 +47,7 @@ export function renderShelves(el, focusId) {
       <div><h1 class="title-xl">Estantes</h1><p class="hint" style="margin-top:6px">Onde está cada livro lá em casa.</p></div>
       <button class="icon-btn" aria-label="Organizar divisões e estantes" data-manage>${icon('gear', 20)}</button>
     </div>
-    ${focus ? `<div class="notice">${icon('pin', 18)}<span><b>${esc(focus.title)}</b> está a brilhar ${grid ? `na fila ${esc(focus.loc?.shelf || '?')}, cubo ${esc(focus.loc?.col || 1)}` : `na prateleira ${esc(focus.loc?.shelf || '?')}`}${focus.loc?.pos ? `, ${focus.loc.pos}.º a contar da esquerda` : ''}.</span></div>` : ''}
+    ${focus ? `<div class="notice">${icon('pin', 18)}<span><b>${esc(focus.title)}</b> está a brilhar ${grid ? `na ${esc(cellName(bc, focus.loc?.shelf || '?', focus.loc?.col || 1).replace(/^./, (x) => x.toLowerCase()))}` : `na prateleira ${esc(focus.loc?.shelf || '?')}`}${focus.loc?.pos ? `, ${focus.loc.pos}.º a contar da esquerda` : ''}.</span></div>` : ''}
 
     <div class="path card">
       <div>
@@ -60,10 +62,19 @@ export function renderShelves(el, focusId) {
           ${room.cases.map((c, i) => `<button class="pill ${i === state.caseIdx ? 'on' : ''}" data-case="${i}">${esc(c.name)}${c.note ? ` <span style="opacity:.65;font-weight:500">· ${esc(c.note)}</span>` : ''}</button>`).join('')}
         </div>
       </div>` : ''}
-      ${bc ? `<div>${step(3, grid ? 'Cubo' : 'Prateleira', '')}<p class="xs muted" style="margin:4px 0 0 34px">${grid ? 'Filas de cima para baixo, cubos da esquerda para a direita. Toca num cubo ou num livro.' : 'Contadas de cima para baixo. Toca numa prateleira ou num livro.'}</p></div>` : ''}
+      ${bc ? `<div>${step(3, grid && !mod ? 'Cubo' : 'Prateleira', '')}<p class="xs muted" style="margin:4px 0 0 34px">${mod ? 'Módulos da esquerda para a direita, prateleiras de cima para baixo. Toca numa prateleira ou num livro.' : grid ? 'Filas de cima para baixo, cubos da esquerda para a direita. Toca num cubo ou num livro.' : 'Contadas de cima para baixo. Toca numa prateleira ou num livro.'}</p></div>` : ''}
     </div>
 
-    ${bc && grid ? `
+    ${bc && mod ? `
+    <div class="mod-case" aria-label="${esc(room.name)}, ${esc(bc.name)}">
+      ${bc.modules.map((m, i) => { const c = i + 1; return `<div class="mod" style="flex:${m.s >= 6 ? 1.15 : 1}">
+        ${Array.from({ length: m.s }, (_, j) => { const r = j + 1; const list = shelfBooks(r, c); return `<button class="cube mshelf ${state.shelf === r && state.col === c ? 'sel' : ''} ${focus?.loc?.shelf == r && (focus?.loc?.col || 1) == c ? 'has-focus' : ''}" data-cell="${r}|${c}" aria-label="${esc(cellName(bc, r, c))}: ${list.length} livros">
+          <span class="cube-spines">${list.slice(0, 18).map((b) => `<i style="background:${b.color || spineColor(b.title)};height:${70 + (hash(b.title) % 26)}%"></i>`).join('')}</span>
+          <span class="cube-n">${list.length || ''}</span></button>`; }).join('')}
+        ${Array.from({ length: m.d || 0 }, () => '<span class="drawer" aria-hidden="true"><i></i></span>').join('')}
+      </div>`; }).join('')}
+    </div>` : ''}
+    ${bc && grid && !mod ? `
     <div class="cube-case" style="grid-template-columns:repeat(${bc.cols},minmax(0,1fr))" aria-label="${esc(room.name)}, ${esc(bc.name)}">
       ${Array.from({ length: bc.shelves * bc.cols }, (_, k) => {
         const r = Math.floor(k / bc.cols) + 1, c = (k % bc.cols) + 1;
@@ -89,7 +100,7 @@ export function renderShelves(el, focusId) {
     </div>` : ''}
     ${bc && inCase.some((b) => !b.loc.shelf) ? `<a class="card" href="#/livros/estante/${bc.id}" style="display:flex;align-items:center;gap:12px;text-decoration:none">
       <div class="loc-ico">${icon('book')}</div>
-      <div style="flex:1"><p style="font-weight:600">${inCase.filter((b) => !b.loc.shelf).length} livros nesta estante</p><p class="xs muted">Do levantamento ou da arrumação, ainda sem ${grid ? 'cubo' : 'prateleira'}</p></div>${icon('next', 18)}</a>` : ''}
+      <div style="flex:1"><p style="font-weight:600">${inCase.filter((b) => !b.loc.shelf).length} livros nesta estante</p><p class="xs muted">Do levantamento ou da arrumação, ainda sem ${grid ? unit : 'prateleira'}</p></div>${icon('next', 18)}</a>` : ''}
     ${bc ? `
     <div id="shelf-list"></div>
     ` : `<div class="card empty"><p class="hint">Ainda não há estantes nesta divisão.</p><button class="btn" data-manage>Criar estante</button></div>`}
@@ -103,14 +114,14 @@ export function renderShelves(el, focusId) {
     if (!listEl) return;
     const list = shelfBooks(state.shelf);
     listEl.innerHTML = `<p class="eyebrow" style="margin-bottom:4px">${esc(room.name)} › ${esc(bc.name)}</p>
-      <div class="section-h" style="margin-bottom:12px"><h2>${grid ? `Fila ${state.shelf}, cubo ${state.col}` : `Prateleira ${state.shelf}`} · ${list.length} ${list.length === 1 ? 'livro' : 'livros'}</h2></div>
+      <div class="section-h" style="margin-bottom:12px"><h2>${grid ? cellName(bc, state.shelf, state.col) : `Prateleira ${state.shelf}`} · ${list.length} ${list.length === 1 ? 'livro' : 'livros'}</h2></div>
       ${grid && list.length ? `<div class="spines solo">${list.map(spineHtml).join('')}</div>` : ''}
       ${list.length ? `<div class="card flush book-list">${list.map((b) => `
         <a class="book-row" href="#/livro/${b.id}" style="${focus?.id === b.id ? 'background:#FBF1DC' : ''}">
           ${cover(b, 30, 44)}
           <div class="grow"><span class="t" style="font-size:14px">${esc(b.title)}</span><span class="m">${esc(authorLine(b))}${b.loc.pos ? ` · ${b.loc.pos}.º a contar da esquerda` : ''}</span></div>
           ${b.loan?.to ? `<span class="badge">Com ${esc(b.loan.to)}</span>` : ''}
-        </a>`).join('')}</div>` : `<div class="card"><p class="hint">${grid ? 'Cubo vazio. Na câmara, escolhe este cubo e fotografa os livros: ficam logo aqui.' : 'Prateleira vazia. Na câmara, escolhe esta prateleira e fotografa os livros: ficam logo aqui.'}</p></div>`}`;
+        </a>`).join('')}</div>` : `<div class="card"><p class="hint">${grid && !mod ? 'Cubo vazio. Na câmara, escolhe este cubo e fotografa os livros: ficam logo aqui.' : 'Prateleira vazia. Na câmara, escolhe esta prateleira e fotografa os livros: ficam logo aqui.'}</p></div>`}`;
   };
   drawList();
   if (focus && state.shelf) setTimeout(() => el.querySelector('.spine.glow')?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }), 120);
@@ -145,7 +156,7 @@ function manageSheet(after) {
             <span><button class="link" data-rr="${r.id}">Mudar nome</button> · <button class="link" data-dr="${r.id}" style="color:#8C2F2B">Apagar</button></span></div>
           ${r.cases.map((c) => `
             <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#F5F1E8">
-              <div style="flex:1"><p style="font-weight:600;font-size:14px">${esc(c.name)}</p><p class="xs muted">${isGrid(c) ? `${c.shelves} filas × ${c.cols} cubos` : `${c.shelves} prateleiras`}${c.note ? ' · ' + esc(c.note) : ''}</p></div>
+              <div style="flex:1"><p style="font-weight:600;font-size:14px">${esc(c.name)}</p><p class="xs muted">${isModular(c) ? `${c.modules.length} módulos (${esc(modulesText(c))})` : isGrid(c) ? `${c.shelves} filas × ${c.cols} cubos` : `${c.shelves} prateleiras`}${c.note ? ' · ' + esc(c.note) : ''}</p></div>
               <button class="pill" data-ec="${r.id}|${c.id}">Editar</button>
             </div>`).join('')}
           <button class="btn light" data-ac="${r.id}">${icon('plus', 18)} Nova estante</button>
@@ -191,29 +202,41 @@ function manageSheet(after) {
 export function caseSheet(room, existing = null) {
   return new Promise((resolve) => {
     const c = existing || { id: newId(), name: `Estante ${room.cases.length + 1}`, note: '', shelves: 4, cols: 4 };
-    let grid = existing ? isGrid(existing) : true;
+    let kind = existing ? (isModular(existing) ? 'mod' : isGrid(existing) ? 'grid' : 'rows') : 'grid';
+    let modTxt = modulesText(c) || '7, 4+6, 7';
     let settled = false;
     const finish = (v) => { if (!settled) { settled = true; resolve(v); } };
     const draw = (el, close) => {
+      const grid = kind === 'grid';
       el.innerHTML = `<span class="grip"></span>
         <h2 class="title-l">${existing ? 'Editar estante' : 'Nova estante'}</h2>
-        <div class="seg" role="group" aria-label="Tipo de estante" style="grid-template-columns:1fr 1fr">
-          <button class="${grid ? 'on' : ''}" data-t="grid">Cubos</button>
-          <button class="${grid ? '' : 'on'}" data-t="rows">Prateleiras corridas</button>
+        <div class="seg" role="group" aria-label="Tipo de estante" style="grid-template-columns:1fr 1fr 1fr">
+          <button class="${kind === 'grid' ? 'on' : ''}" data-t="grid">Cubos</button>
+          <button class="${kind === 'mod' ? 'on' : ''}" data-t="mod">Módulos</button>
+          <button class="${kind === 'rows' ? 'on' : ''}" data-t="rows">Prateleiras</button>
         </div>
-        ${grid ? `<div class="cube-demo shape" style="grid-template-columns:repeat(${c.cols || 4},1fr)">${Array.from({ length: c.shelves * (c.cols || 4) }, (_, k) => { const r = Math.floor(k / (c.cols || 4)) + 1, cc = (k % (c.cols || 4)) + 1; return `<button type="button" class="${cubeExists(c, r, cc) ? '' : 'off'}" data-m="${r}.${cc}" aria-label="Fila ${r}, cubo ${cc}${cubeExists(c, r, cc) ? '' : ' (não existe)'}"></button>`; }).join('')}</div>
+        ${kind === 'mod' ? `<div class="mod-case demo" aria-hidden="true">${(parseModules(modTxt) || []).map((m) => `<div class="mod">${'<span class="cube mshelf"></span>'.repeat(m.s)}${'<span class="drawer"><i></i></span>'.repeat(m.d || 0)}</div>`).join('')}</div>
+        <div class="field"><label for="c-m">Prateleiras de cada módulo, da esquerda para a direita</label><input id="c-m" value="${esc(modTxt)}" inputmode="text"><span class="xs muted">Ex.: 7, 4+6, 7 (o número depois do + são gavetas)</span></div>`
+        : grid ? `<div class="cube-demo shape" style="grid-template-columns:repeat(${c.cols || 4},1fr)">${Array.from({ length: c.shelves * (c.cols || 4) }, (_, k) => { const r = Math.floor(k / (c.cols || 4)) + 1, cc = (k % (c.cols || 4)) + 1; return `<button type="button" class="${cubeExists(c, r, cc) ? '' : 'off'}" data-m="${r}.${cc}" aria-label="Fila ${r}, cubo ${cc}${cubeExists(c, r, cc) ? '' : ' (não existe)'}"></button>`; }).join('')}</div>
         <p class="xs muted" style="text-align:center;margin-top:-4px">Para a estante ficar com a forma verdadeira, toca nos cubos que não existem.</p>`
         : `<div class="cube-demo" aria-hidden="true" style="grid-template-columns:1fr">${Array.from({ length: Math.min(8, c.shelves) }, () => '<i></i>').join('')}</div>`}
-        <div class="row">
+        ${kind === 'mod' ? '' : `<div class="row">
           <div class="field"><label for="c-s">${grid ? 'Filas (de cima a baixo)' : 'Prateleiras'}</label><input id="c-s" type="number" inputmode="numeric" min="1" max="20" value="${c.shelves}"></div>
           ${grid ? `<div class="field"><label for="c-c">Cubos por fila</label><input id="c-c" type="number" inputmode="numeric" min="2" max="20" value="${Math.max(2, c.cols || 4)}"></div>` : ''}
-        </div>
+        </div>`}
         <div class="field"><label for="c-n">Nome</label><input id="c-n" value="${esc(c.name)}"></div>
         <div class="field"><label for="c-o">Nota (ex.: junto à janela)</label><input id="c-o" value="${esc(c.note || '')}"></div>
         <div class="row">${existing ? '<button class="btn danger" data-del>Apagar</button>' : '<button class="btn light" data-cancel>Cancelar</button>'}<button class="btn" data-ok>Guardar</button></div>`;
       const read = () => {
         c.name = el.querySelector('#c-n').value.trim() || c.name;
         c.note = el.querySelector('#c-o').value.trim();
+        if (kind === 'mod') {
+          modTxt = el.querySelector('#c-m').value;
+          const mods = parseModules(modTxt);
+          if (mods) { c.modules = mods; c.cols = mods.length; c.shelves = Math.max(...mods.map((m) => m.s)); }
+          return;
+        }
+        delete c.modules;
         c.shelves = Math.max(1, Math.min(20, +el.querySelector('#c-s').value || c.shelves));
         c.cols = grid ? Math.max(2, Math.min(20, +el.querySelector('#c-c').value || c.cols || 4)) : 1;
       };
@@ -224,8 +247,8 @@ export function caseSheet(room, existing = null) {
         c.missing = [...m];
         draw(el, close);
       });
-      el.querySelectorAll('[data-t]').forEach((x) => x.onclick = () => { read(); grid = x.dataset.t === 'grid'; if (grid && c.cols < 2) c.cols = 4; draw(el, close); });
-      el.querySelectorAll('#c-s, #c-c').forEach((x) => x.onchange = () => { read(); draw(el, close); });
+      el.querySelectorAll('[data-t]').forEach((x) => x.onclick = () => { read(); kind = x.dataset.t; if (kind === 'mod' && !c.modules) { const mods = parseModules(modTxt); c.modules = mods; c.cols = mods.length; c.shelves = Math.max(...mods.map((m) => m.s)); } if (kind !== 'mod') delete c.modules; if (kind === 'grid' && c.cols < 2) c.cols = 4; draw(el, close); });
+      el.querySelectorAll('#c-s, #c-c, #c-m').forEach((x) => x.onchange = () => { read(); draw(el, close); });
       el.querySelector('[data-ok]').onclick = async () => {
         read();
         if (!existing) room.cases.push(c);

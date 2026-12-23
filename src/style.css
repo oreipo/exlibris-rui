@@ -452,3 +452,16 @@ p { margin: 0; }
 .cube-demo.shape { max-width: 260px; }
 .cube-demo.shape button { aspect-ratio: 1; background: #E4DFD5; border: 0; border-radius: 2px; padding: 0; cursor: pointer; }
 .cube-demo.shape button.off { background: transparent; box-shadow: inset 0 0 0 1.5px dashed #C9C3B8; outline: 1.5px dashed #CFC9BE; outline-offset: -2px; }
+
+/* Estante de módulos (prateleiras corridas por módulo, com gavetas) */
+.mod-case { display: flex; height: 440px; filter: drop-shadow(0 14px 18px rgba(20,27,51,.22)); }
+.mod-case .mod { flex: 1; display: flex; flex-direction: column; background: #FDFCF9; padding: 3.5px; gap: 3.5px; }
+.mod-case .mod + .mod { border-left: 3px solid #EDE9E1; }
+.mod-case .mshelf { flex: 1 1 0; aspect-ratio: auto; min-height: 0; border-radius: 0; }
+.mod-case .drawer { flex: .5 1 0; background: linear-gradient(180deg,#F7F5F0,#ECE8E0); box-shadow: inset 0 0 0 1px rgba(0,0,0,.07); display: flex; align-items: center; justify-content: center; }
+.mod-case .drawer i { width: 26%; height: 3px; border-radius: 2px; background: #C9C3B8; }
+.mod-case.demo { height: 150px; max-width: 220px; width: 100%; align-self: center; filter: none; box-shadow: 0 0 0 1px var(--line-2); }
+.mod-case.demo .mod { padding: 2px; gap: 2px; }
+.mod-case.pick { height: 300px; filter: none; box-shadow: 0 0 0 1px var(--line-2); border-radius: 8px; overflow: hidden; }
+.mod-case.pick button { flex: 1 1 0; border: 0; background: #E4DFD5; color: var(--ink); font: 600 12px var(--sans); min-height: 0; }
+.mod-case.pick button.on { background: var(--gold); box-shadow: 0 0 0 2px var(--gold-2) inset; }
