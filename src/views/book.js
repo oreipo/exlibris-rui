@@ -32,6 +32,7 @@ export function renderBook(el, id) {
         <span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.authors || [])[0] || '')}</span>
       </div>
     </div>
+    <div class="cover-shot-row"><label class="cover-shot" aria-label="Fotografar a capa">${icon('camera', 16)} ${b.cover ? 'Trocar capa' : 'Fotografar a capa'}<input type="file" accept="image/*" capture="environment" data-covershot hidden></label></div>
     <div class="book-head">
       ${b.wish ? '<p class="eyebrow">Lista de desejos</p>' : ''}
       <h1>${esc(b.title)}</h1>
@@ -137,6 +138,16 @@ export function renderBook(el, id) {
   el.querySelector('[data-loc]')?.addEventListener('click', async () => {
     const loc = await pickLocation(b.loc, { withPos: true });
     if (loc) save({ loc }, 'Sítio guardado');
+  });
+  el.querySelector('[data-covershot]')?.addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const { url } = await fileToJpegB64(f, 700);
+      await saveBook({ ...getBook(b.id), cover: url, coverPhoto: true });
+      toast('Capa guardada');
+      renderBook(el, id);
+    } catch { toast('Não consegui usar esta foto'); }
   });
   el.querySelector('[data-return]')?.addEventListener('click', () => save({ loan: null, loanHistory: [...(b.loanHistory || []), { ...b.loan, back: Date.now() }] }, 'Devolvido. Bem-vindo a casa!'));
   el.querySelector('[data-enrich]')?.addEventListener('click', () => { queueEnrich([b.id], { force: true }); setTimeout(() => location.hash === `#/livro/${b.id}` && renderBook(el, id), 50); });

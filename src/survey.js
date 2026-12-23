@@ -167,12 +167,14 @@ export async function fillDetails(ids) {
     const b = allBooks().find((x) => x.id === id);
     if (!b) continue;
     if (!b.cover || !b.isbn) {
+      await saveBook({ ...b, coverTriedAt: Date.now() });
       try {
         const m = (await byTitleAuthor(b.title, (b.authors || [])[0] || '')).find((r) => n(r.title).includes(n(b.title)) || n(b.title).includes(n(r.title)));
         if (m) {
           const cur = allBooks().find((x) => x.id === id);
           for (const k of ['cover', 'isbn', 'year', 'publisher', 'pages', 'description', 'subjects', 'lang']) if (!cur[k] && m[k]) cur[k] = m[k];
           if (!cur.authors?.length && m.authors?.length) cur.authors = m.authors;
+          if (!cur.cover && cur.isbn) cur.cover = await olCover(cur.isbn);
           await saveBook(cur);
         }
       } catch { /* sem rede: fica para depois */ }
@@ -180,4 +182,16 @@ export async function fillDetails(ids) {
     }
   }
   queueEnrich(ids);
+}
+
+// Capa pelo ISBN no Open Library (só se existir mesmo)
+function olCover(isbn) {
+  const url = `https://covers.openlibrary.org/b/isbn/${String(isbn).replace(/[^0-9X]/gi, '')}-M.jpg?default=false`;
+  return new Promise((res) => { const i = new Image(); i.onload = () => res(i.naturalWidth > 10 ? url : ''); i.onerror = () => res(''); i.src = url; });
+}
+
+// Livros sem capa: volta a tentar ao abrir a app (o Google Books às vezes recusa por excesso de pedidos)
+export function retryCovers() {
+  const due = allBooks().filter((b) => !b.demo && !b.cover && Date.now() - (b.coverTriedAt || 0) > 3 * 3600 * 1000).slice(0, 80);
+  if (due.length) fillDetails(due.map((b) => b.id));
 }

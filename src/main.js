@@ -16,7 +16,7 @@ import { renderSplash } from './views/splash.js';
 import { renderIdeas } from './views/ideas.js';
 import { renderSurvey } from './views/survey.js';
 import { renderArrange } from './views/arrange.js';
-import { run as runSurvey, ensurePlaces } from './survey.js';
+import { run as runSurvey, ensurePlaces, retryCovers } from './survey.js';
 import { autoOn, syncOrders, connect } from './autoorders.js';
 import { syncLists } from './lists.js';
 
@@ -111,7 +111,7 @@ async function start() {
   // Fotos do levantamento que ficaram por ler
   runSurvey();
   // Listas de livros feitas a partir das fotos, publicadas no site
-  syncLists();
+  syncLists().then(() => setTimeout(retryCovers, 20000));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncLists(); });
   // Resumos que ficaram noutra língua: procurar versão em português
   queueEnrich(library().filter((b) => b.summary && b.summarySource !== 'ia' && !isPortuguese(b.summary)).map((b) => b.id));

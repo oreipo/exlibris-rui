@@ -433,3 +433,6 @@ p { margin: 0; }
 .arr-list a { color: var(--ink); text-decoration: none; font-weight: 600; }
 .arr-list span { color: var(--muted); font-size: 12.5px; }
 .arr-list .hid { display: none; }
+
+.cover-shot-row { display: flex; justify-content: center; margin: -18px 0 2px; position: relative; z-index: 3; }
+.cover-shot { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--ink, #1B2440); border-radius: 999px; padding: 7px 14px; font: 600 13px/1 Inter, system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.18); cursor: pointer; white-space: nowrap; }
