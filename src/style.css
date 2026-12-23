@@ -438,7 +438,7 @@ p { margin: 0; }
 .arr-list .hid { display: none; }
 
 .cover-shot-row { display: flex; justify-content: center; margin: -18px 0 2px; position: relative; z-index: 3; }
-.cover-shot { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--ink, #1B2440); border-radius: 999px; padding: 7px 14px; font: 600 13px/1 Inter, system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.18); cursor: pointer; white-space: nowrap; }
+.cover-shot { border: 0; display: inline-flex; align-items: center; gap: 6px; background: #fff; color: var(--ink, #1B2440); border-radius: 999px; padding: 7px 14px; font: 600 13px/1 Inter, system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0,0,0,.18); cursor: pointer; white-space: nowrap; }
 
 .ph-small { background: #0c1220; }
 .ph-small .ph-blur { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(28px) brightness(.55) saturate(1.1); transform: scale(1.1); }
@@ -465,3 +465,9 @@ p { margin: 0; }
 .mod-case.pick { height: 300px; filter: none; box-shadow: 0 0 0 1px var(--line-2); border-radius: 8px; overflow: hidden; }
 .mod-case.pick button { flex: 1 1 0; border: 0; background: #E4DFD5; color: var(--ink); font: 600 12px var(--sans); min-height: 0; }
 .mod-case.pick button.on { background: var(--gold); box-shadow: 0 0 0 2px var(--gold-2) inset; }
+
+.cover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; min-height: 60px; }
+.cover-opt { padding: 0; border: 0; background: #ECE8E0; border-radius: 6px; overflow: hidden; aspect-ratio: 2/3; box-shadow: 0 4px 10px rgba(20,27,51,.18); }
+.cover-opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover-opt.on { box-shadow: 0 0 0 3px var(--gold-2); }
+.cover-shot-row { gap: 8px; }

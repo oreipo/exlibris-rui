@@ -1,7 +1,7 @@
 import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettings, newId } from '../db.js';
 import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt, isModular, cellName } from '../ui.js';
 import { caseSheet } from './shelves.js';
-import { spineColor } from '../books.js';
+import { spineColor, coverCandidates } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
 import { hasAI, readQuotePhoto, fileToJpegB64 } from '../ai.js';
 import { orderSheet } from './orders.js';
@@ -33,7 +33,7 @@ export function renderBook(el, id) {
         <span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.authors || [])[0] || '')}</span>
       </div>
     </div>
-    <div class="cover-shot-row"><label class="cover-shot" aria-label="Fotografar a capa">${icon('camera', 16)} ${b.cover ? 'Trocar capa' : 'Fotografar a capa'}<input type="file" accept="image/*" capture="environment" data-covershot hidden></label></div>
+    <div class="cover-shot-row"><button class="cover-shot" data-coverfind>${icon('search', 16)} Procurar capa</button><label class="cover-shot" aria-label="Fotografar a capa">${icon('camera', 16)} Fotografar a capa<input type="file" accept="image/*" capture="environment" data-covershot hidden></label></div>
     <div class="book-head">
       ${b.wish ? '<p class="eyebrow">Lista de desejos</p>' : ''}
       <h1>${esc(b.title)}</h1>
@@ -153,6 +153,7 @@ export function renderBook(el, id) {
       renderBook(el, id);
     } catch { toast('Não consegui usar esta foto'); }
   });
+  el.querySelector('[data-coverfind]')?.addEventListener('click', () => coverSheet(b, () => renderBook(el, id)));
   el.querySelector('[data-edit]')?.addEventListener('click', () => editSheet(b));
   el.querySelector('[data-lend]')?.addEventListener('click', () => lendSheet(b));
   el.querySelector('[data-return]')?.addEventListener('click', () => save({ loan: null, loanHistory: [...(b.loanHistory || []), { ...b.loan, back: Date.now() }] }, 'Devolvido. Bem-vindo a casa!'));
@@ -402,4 +403,36 @@ export function myQuotes(b) {
   const list = [...(b.quotes || [])];
   if (b.quote?.source === 'rui' && b.quote.text && !list.some((q) => q.text === b.quote.text)) list.unshift(b.quote);
   return list;
+}
+
+// Procurar capa: mostra as capas encontradas; a escolhida fica (a pesquisa automática não a troca)
+function coverSheet(b, after) {
+  const q = `${b.title} ${(b.authors || [])[0] || ''} livro capa`.trim();
+  const pick = async (url, msg = 'Capa guardada') => { await saveBook({ ...getBook(b.id), cover: url, coverPhoto: true, coverTriedAt: Date.now() }); toast(msg); after(); };
+  sheet(`<h2 class="title-l">Procurar capa</h2>
+    <p class="hint">Toca na capa certa.</p>
+    <div class="cover-grid" data-grid><p class="small muted">A procurar capas…</p></div>
+    <a class="btn light" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}">${icon('search', 18)} Procurar no Google Imagens</a>
+    <p class="xs muted" style="margin-top:-6px">No Google, carrega na capa, guarda a imagem no telemóvel e depois escolhe-a aqui em baixo.</p>
+    <label class="btn light">${icon('image', 18)} Escolher imagem do telemóvel<input type="file" accept="image/*" data-gal hidden></label>`, (el, close) => {
+    el.querySelector('[data-gal]').onchange = async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try { const { url } = await fileToJpegB64(f, 700); close(); pick(url); } catch { toast('Não consegui usar esta imagem'); }
+    };
+    coverCandidates(b).then((list) => {
+      const grid = el.querySelector('[data-grid]');
+      if (!grid?.isConnected) return;
+      const none = '<p class="small muted">Não encontrei capas. Experimenta o Google Imagens.</p>';
+      if (!list.length) { grid.innerHTML = none; return; }
+      grid.innerHTML = list.map((c, i) => `<button class="cover-opt ${c.url === b.cover ? 'on' : ''}" data-c="${i}" aria-label="Capa ${i + 1} (${esc(c.from)})"><img src="${esc(c.url)}" alt="" referrerpolicy="no-referrer"></button>`).join('');
+      grid.querySelectorAll('img').forEach((img) => {
+        const gone = () => { img.parentElement?.remove(); if (!grid.querySelector('.cover-opt')) grid.innerHTML = none; };
+        img.onerror = gone;
+        // O Open Library devolve 1×1 px quando não tem capa
+        img.onload = () => { if (img.naturalWidth < 40) gone(); };
+      });
+      grid.querySelectorAll('[data-c]').forEach((x) => x.onclick = () => { close(); pick(list[+x.dataset.c].url); });
+    });
+  });
 }

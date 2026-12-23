@@ -163,3 +163,19 @@ export function spineColor(title = '') {
   for (const c of title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return SPINE[h % SPINE.length];
 }
+
+// Várias capas possíveis para um livro (Google Books + Open Library), para o Rui escolher
+export async function coverCandidates(book) {
+  const title = book.title || '', author = (book.authors || [])[0] || '';
+  const out = [];
+  const push = (url, from) => { if (url && !out.some((x) => x.url === url)) out.push({ url: https(url), from }); };
+  const isbn = cleanIsbn(book.isbn);
+  const jobs = [
+    searchGoogle(`intitle:${title}${author ? ` inauthor:${author}` : ''}`, { max: 12 }).then((r) => r.forEach((b) => push(b.cover && b.cover.replace('zoom=1', 'zoom=2'), 'Google'))),
+    getJson(`${OL}/search.json?title=${encodeURIComponent(title)}${author ? `&author=${encodeURIComponent(author)}` : ''}&limit=8&fields=cover_i,cover_edition_key,edition_key`)
+      .then((d) => (d.docs || []).forEach((x) => x.cover_i && push(`https://covers.openlibrary.org/b/id/${x.cover_i}-L.jpg`, 'Open Library'))).catch(() => {}),
+  ];
+  if (isbn) push(`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`, 'Open Library');
+  await Promise.allSettled(jobs);
+  return out.slice(0, 18);
+}
