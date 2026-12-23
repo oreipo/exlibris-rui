@@ -1,7 +1,7 @@
 // Listas de livros publicadas no site (pasta listas/): a app vai buscá-las sozinha
 // e junta os livros sem repetir. Cada lista tem uma versão; se mudar, volta a juntar
 // (acerta cubos e prateleiras dos livros que já cá estão).
-import { getSettings, saveSettings } from './db.js';
+import { getSettings, saveSettings, getBook, deleteBook } from './db.js';
 import { importSurvey } from './survey.js';
 import { toast } from './ui.js';
 
@@ -27,6 +27,26 @@ export async function syncLists() {
       seen[item.file] = item.version;
       await saveSettings({ lists: seen });
     }
+    // Listas retiradas (ex.: a de teste, trocada pelo levantamento verdadeiro): tirar esses livros,
+    // exceto os que tenham coisas feitas à mão (citações, empréstimo, edição, lido)
+    const gone = { ...(getSettings().listsRemoved || {}) };
+    let removed = 0;
+    for (const file of index.removed || []) {
+      if (gone[file]) continue;
+      const r = await fetch(`${base}${file}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) continue;
+      const data = await r.json();
+      for (const raw of data.books || []) {
+        const b = getBook(raw.id);
+        if (!b) continue;
+        const touched = b.edited || b.quotes?.length || b.quote?.source === 'rui' || b.loan?.to || b.loanHistory?.length || (b.status && b.status !== 'porler') || b.fav || b.coverPhoto || b.notes;
+        if (!touched) { await deleteBook(b.id); removed += 1; }
+      }
+      gone[file] = Date.now();
+      delete seen[file.split('/').pop()];
+      await saveSettings({ listsRemoved: gone, lists: seen });
+    }
     if (added) toast(`Chegaram ${added} livros novos à biblioteca`, 4000);
+    else if (removed) toast(`Saíram ${removed} livros da lista de teste`, 4000);
   } catch { /* sem rede ou lista estragada: tenta da próxima vez */ } finally { busy = false; }
 }
