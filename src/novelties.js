@@ -55,7 +55,10 @@ let lastEmpty = 0;
 const today = () => new Date().toISOString().slice(0, 10);
 const dayKey = () => `exl-nov-${today()}`;
 const LAST = 'exl-nov-last'; // últimas novidades que deram certo (para nunca ficar vazio)
-const WEB_DAY = 'exl-nov-web'; // dia da última pesquisa na web com a IA (paga: no máximo 1 por dia)
+const WEB_OK = 'exl-nov-web-ok'; // quando a última pesquisa na web com a IA deu certo (paga: 1 por semana)
+const WEB_TRY = 'exl-nov-web-try'; // última tentativa (se falhar, volta a tentar 6 h depois)
+const WEEK = 7 * 864e5;
+const webDue = () => hasAI() && Date.now() - (+localStorage.getItem(WEB_OK) || 0) > WEEK && Date.now() - (+localStorage.getItem(WEB_TRY) || 0) > 6 * 36e5;
 
 export function cachedNovelties() {
   if (memo) return memo;
@@ -86,11 +89,12 @@ async function searchOLNew(q) {
   } catch { return []; }
 }
 
-// Com chave: a IA procura na web os lançamentos (uma vez por dia)
+// Com chave: a IA procura na web os lançamentos (uma vez por semana)
 async function webNovelties() {
-  if (!hasAI() || localStorage.getItem(WEB_DAY) === today() || library().length < 3) return [];
-  localStorage.setItem(WEB_DAY, today());
+  if (!webDue() || library().length < 3) return [];
+  localStorage.setItem(WEB_TRY, String(Date.now()));
   const books = await findNewReleases({ profile: profile(), today: today() });
+  if (books.length) localStorage.setItem(WEB_OK, String(Date.now()));
   return books.map((b) => {
     const isbn = String(b.isbn || '').replace(/[^0-9X]/gi, '');
     return {
@@ -104,7 +108,9 @@ async function webNovelties() {
 export function loadNovelties({ fresh = false } = {}) {
   if (!fresh && cachedNovelties()) return Promise.resolve(memo);
   if (inflight) return inflight;
-  if (!fresh && Date.now() - lastEmpty < 120000 && !(hasAI() && localStorage.getItem(WEB_DAY) !== today())) return Promise.resolve(lastGood());
+  if (!fresh && Date.now() - lastEmpty < 120000 && !webDue()) return Promise.resolve(lastGood());
+  // Com chave: entre pesquisas semanais, ficam as novidades guardadas
+  if (!fresh && hasAI() && !webDue() && localStorage.getItem(WEB_OK) && lastGood().length) { memo = lastGood(); return Promise.resolve(memo); }
   inflight = fetchNovelties().finally(() => { inflight = null; });
   return inflight;
 }

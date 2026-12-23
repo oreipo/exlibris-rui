@@ -376,7 +376,7 @@ export async function testKey() {
   return out.ok;
 }
 
-// ---------- 3b. Novidades procuradas na web (no máximo uma vez por dia) ----------
+// ---------- 3b. Novidades procuradas na web (no máximo uma vez por semana) ----------
 // A pesquisa na web da API do Claude: cerca de 1 cêntimo por pesquisa, mais as palavras lidas.
 export async function findNewReleases({ profile, today }) {
   const { model } = getSettings();
