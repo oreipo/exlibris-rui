@@ -1,0 +1,1425 @@
+{
+ "app": "exlibris-rui",
+ "kind": "levantamento",
+ "version": 1,
+ "exportedAt": "2026-12-23T14:56:25",
+ "house": {
+  "rooms": [
+   {
+    "id": "forum",
+    "name": "Fórum",
+    "cases": [
+     {
+      "id": "forum-escritorio",
+      "name": "Estante escritório RM",
+      "note": "",
+      "shelves": 5,
+      "cols": 1
+     },
+     {
+      "id": "forum-entrada",
+      "name": "Estante entrada escritório RM",
+      "note": "",
+      "shelves": 5,
+      "cols": 1
+     }
+    ]
+   },
+   {
+    "id": "casa",
+    "name": "Casa",
+    "cases": [
+     {
+      "id": "casa-escritorio",
+      "name": "Estante do escritório",
+      "note": "Os dois cubos da esquerda só têm as 3 filas de cima",
+      "shelves": 6,
+      "cols": 5
+     },
+     {
+      "id": "casa-corredor",
+      "name": "Estante do corredor",
+      "note": "",
+      "shelves": 5,
+      "cols": 1
+     }
+    ]
+   },
+   {
+    "id": "carapinha",
+    "name": "Carapinha",
+    "cases": [
+     {
+      "id": "carapinha-entrada",
+      "name": "Estante da entrada",
+      "note": "",
+      "shelves": 5,
+      "cols": 1
+     },
+     {
+      "id": "carapinha-corredor",
+      "name": "Estante do corredor",
+      "note": "",
+      "shelves": 5,
+      "cols": 1
+     },
+     {
+      "id": "carapinha-quarto",
+      "name": "Estante do quarto",
+      "note": "",
+      "shelves": 5,
+      "cols": 1
+     },
+     {
+      "id": "carapinha-cave",
+      "name": "Estante da cave",
+      "note": "",
+      "shelves": 5,
+      "cols": 1
+     }
+    ]
+   }
+  ]
+ },
+ "books": [
+  {
+   "id": "lev-7447b63f2556",
+   "title": "Los guiones que vivimos",
+   "authors": [
+    "Claude Steiner"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 1
+   },
+   "check": false,
+   "read": {
+    "title": "Los guiones que vivimos",
+    "author": "Claude Steiner"
+   }
+  },
+  {
+   "id": "lev-cd08e0016dc6",
+   "title": "Cómo hacer cosas con palabras",
+   "authors": [
+    "John L. Austin"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 2
+   },
+   "check": false,
+   "read": {
+    "title": "Cómo hacer cosas con palabras",
+    "author": "John L. Austin"
+   }
+  },
+  {
+   "id": "lev-bb49d250bc68",
+   "title": "Ambição Moral",
+   "authors": [
+    "Rutger Bregman"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 3
+   },
+   "check": false,
+   "read": {
+    "title": "Ambição Moral",
+    "author": "Rutger Bregman"
+   }
+  },
+  {
+   "id": "lev-4ecf83cb03ce",
+   "title": "Porque Meditar",
+   "authors": [
+    "Daniel Goleman e Tsoknyi Rinpoche"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 4
+   },
+   "check": true,
+   "read": {
+    "title": "Porque Meditar",
+    "author": "Daniel Goleman e Tsoknyi Rinpoche"
+   }
+  },
+  {
+   "id": "lev-06c997bdc2f1",
+   "title": "É o nosso momento: o paradigma do cuidado como desafio educativo",
+   "authors": [
+    "Fundación SM / Ubuntu"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 5
+   },
+   "check": false,
+   "read": {
+    "title": "É o nosso momento: o paradigma do cuidado como desafio educativo",
+    "author": "Fundación SM / Ubuntu"
+   }
+  },
+  {
+   "id": "lev-e006263a4463",
+   "title": "Da Brevidade da Vida",
+   "authors": [
+    "Séneca"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 6
+   },
+   "check": false,
+   "read": {
+    "title": "Da Brevidade da Vida",
+    "author": "Séneca"
+   }
+  },
+  {
+   "id": "lev-c18232ae31f8",
+   "title": "Péricles",
+   "authors": [
+    "Violaine Vanoyeke"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 7
+   },
+   "check": false,
+   "read": {
+    "title": "Péricles",
+    "author": "Violaine Vanoyeke"
+   }
+  },
+  {
+   "id": "lev-07c2143604a3",
+   "title": "Unidos",
+   "authors": [
+    "Ece Temelkuran"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 8
+   },
+   "check": false,
+   "read": {
+    "title": "Unidos",
+    "author": "Ece Temelkuran"
+   }
+  },
+  {
+   "id": "lev-e44e891b0966",
+   "title": "Sobre o Futuro",
+   "authors": [
+    "Martin Rees"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 9
+   },
+   "check": false,
+   "read": {
+    "title": "Sobre o Futuro",
+    "author": "Martin Rees"
+   }
+  },
+  {
+   "id": "lev-a6a811579af8",
+   "title": "O Mundo de Amanhã",
+   "authors": [
+    "Carlos Gaspar"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 10
+   },
+   "check": false,
+   "read": {
+    "title": "O Mundo de Amanhã",
+    "author": "Carlos Gaspar"
+   }
+  },
+  {
+   "id": "lev-783f449b2a91",
+   "title": "Educação para a Paz Global Sustentável",
+   "authors": [
+    "Hermano Carmo, Helena Marujo, Fernando Serra (coord.)"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 11
+   },
+   "check": false,
+   "read": {
+    "title": "Educação para a Paz Global Sustentável",
+    "author": "Hermano Carmo, Helena Marujo, Fernando Serra (coord.)"
+   }
+  },
+  {
+   "id": "lev-299ba71e4f9a",
+   "title": "A Epopeia do Bacalhau / The Codfish Epic",
+   "authors": [
+    "Álvaro Garrido"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 12
+   },
+   "check": false,
+   "read": {
+    "title": "A Epopeia do Bacalhau / The Codfish Epic",
+    "author": "Álvaro Garrido"
+   }
+  },
+  {
+   "id": "lev-7483211af26d",
+   "title": "Palavras e Inspiração de Desmond Tutu",
+   "authors": [
+    "Desmond Tutu"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 13
+   },
+   "check": false,
+   "read": {
+    "title": "Palavras e Inspiração de Desmond Tutu",
+    "author": "Desmond Tutu"
+   }
+  },
+  {
+   "id": "lev-1912d875b360",
+   "title": "Uma Trama Divina",
+   "authors": [
+    "Antonio Spadaro"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 14
+   },
+   "check": false,
+   "read": {
+    "title": "Uma Trama Divina",
+    "author": "Antonio Spadaro"
+   }
+  },
+  {
+   "id": "lev-ad416c5ea943",
+   "title": "Jesus em Cinco Sentidos",
+   "authors": [
+    "Antonio Spadaro"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 15
+   },
+   "check": false,
+   "read": {
+    "title": "Jesus em Cinco Sentidos",
+    "author": "Antonio Spadaro"
+   }
+  },
+  {
+   "id": "lev-bc9aae48f302",
+   "title": "Padre Pedro Arrupe",
+   "authors": [
+    "Gonçalo Miller Guerra, S.J."
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 16
+   },
+   "check": false,
+   "read": {
+    "title": "Padre Pedro Arrupe",
+    "author": "Gonçalo Miller Guerra, S.J."
+   }
+  },
+  {
+   "id": "lev-1cefbebdc521",
+   "title": "Populismo: Lá Fora e Cá Dentro",
+   "authors": [
+    "José Pedro Zúquete"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 17
+   },
+   "check": false,
+   "read": {
+    "title": "Populismo: Lá Fora e Cá Dentro",
+    "author": "José Pedro Zúquete"
+   }
+  },
+  {
+   "id": "lev-fddfe09fb299",
+   "title": "Deus na Escuridão",
+   "authors": [
+    "Valter Hugo Mãe"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 18
+   },
+   "check": false,
+   "read": {
+    "title": "Deus na Escuridão",
+    "author": "Valter Hugo Mãe"
+   }
+  },
+  {
+   "id": "lev-95a5a7e8fe98",
+   "title": "Não em Nome de Deus: Como Enfrentar a Violência Religiosa",
+   "authors": [
+    "Jonathan Sacks"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 19
+   },
+   "check": false,
+   "read": {
+    "title": "Não em Nome de Deus: Como Enfrentar a Violência Religiosa",
+    "author": "Jonathan Sacks"
+   }
+  },
+  {
+   "id": "lev-3795c3f924c2",
+   "title": "El arte de ser humanos",
+   "authors": [
+    "David Bueno"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 20
+   },
+   "check": false,
+   "read": {
+    "title": "El arte de ser humanos",
+    "author": "David Bueno"
+   }
+  },
+  {
+   "id": "lev-bab6b980fdd6",
+   "title": "Não se Mata em Nome de Deus!",
+   "authors": [
+    "Jan De Volder"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 21
+   },
+   "check": false,
+   "read": {
+    "title": "Não se Mata em Nome de Deus!",
+    "author": "Jan De Volder"
+   }
+  },
+  {
+   "id": "lev-e4c3af65cf8b",
+   "title": "Os Livros que Não Escrevi",
+   "authors": [
+    "George Steiner"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 22
+   },
+   "check": false,
+   "read": {
+    "title": "Os Livros que Não Escrevi",
+    "author": "George Steiner"
+   }
+  },
+  {
+   "id": "lev-12352d004881",
+   "title": "A Arte de Saber Esperar",
+   "authors": [
+    "M. J. Ryan"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 23
+   },
+   "check": false,
+   "read": {
+    "title": "A Arte de Saber Esperar",
+    "author": "M. J. Ryan"
+   }
+  },
+  {
+   "id": "lev-aa2f440b9977",
+   "title": "Electra n.º 25",
+   "authors": [
+    "Revista Electra"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 24
+   },
+   "check": false,
+   "read": {
+    "title": "Electra n.º 25",
+    "author": "Revista Electra"
+   }
+  },
+  {
+   "id": "lev-8c8438d3fd84",
+   "title": "Electra n.º 16",
+   "authors": [
+    "Revista Electra"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 25
+   },
+   "check": false,
+   "read": {
+    "title": "Electra n.º 16",
+    "author": "Revista Electra"
+   }
+  },
+  {
+   "id": "lev-92803977a48e",
+   "title": "Electra n.º 30",
+   "authors": [
+    "Revista Electra"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 26
+   },
+   "check": false,
+   "read": {
+    "title": "Electra n.º 30",
+    "author": "Revista Electra"
+   }
+  },
+  {
+   "id": "lev-bca3b07dbdab",
+   "title": "Electra n.º 24",
+   "authors": [
+    "Revista Electra"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 27
+   },
+   "check": false,
+   "read": {
+    "title": "Electra n.º 24",
+    "author": "Revista Electra"
+   }
+  },
+  {
+   "id": "lev-f6e7f4a15316",
+   "title": "Electra n.º 23",
+   "authors": [
+    "Revista Electra"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 28
+   },
+   "check": false,
+   "read": {
+    "title": "Electra n.º 23",
+    "author": "Revista Electra"
+   }
+  },
+  {
+   "id": "lev-eacc283ae4fc",
+   "title": "O Cavaleiro da Armadura Enferrujada",
+   "authors": [
+    "Robert Fisher"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 29
+   },
+   "check": false,
+   "read": {
+    "title": "O Cavaleiro da Armadura Enferrujada",
+    "author": "Robert Fisher"
+   }
+  },
+  {
+   "id": "lev-3a80f5d1cc59",
+   "title": "Education, Space and Urban Planning",
+   "authors": [
+    "Million, Heinrich, Coelen (eds.)"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 30
+   },
+   "check": false,
+   "read": {
+    "title": "Education, Space and Urban Planning",
+    "author": "Million, Heinrich, Coelen (eds.)"
+   }
+  },
+  {
+   "id": "lev-0cb9ffa5a2e2",
+   "title": "These Are the Things That Sit With Us",
+   "authors": [],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 31
+   },
+   "check": true,
+   "read": {
+    "title": "These Are the Things That Sit With Us",
+    "author": ""
+   }
+  },
+  {
+   "id": "lev-dea93849f319",
+   "title": "O Voluntariado no Concelho da Maia",
+   "authors": [],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 32
+   },
+   "check": false,
+   "read": {
+    "title": "O Voluntariado no Concelho da Maia",
+    "author": ""
+   }
+  },
+  {
+   "id": "lev-0ffa69197dfd",
+   "title": "(livro de Joël Dicker, título não visível)",
+   "authors": [
+    "Joël Dicker"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 3,
+    "col": 5,
+    "pos": 33
+   },
+   "check": true,
+   "read": {
+    "title": "(livro de Joël Dicker, título não visível)",
+    "author": "Joël Dicker"
+   }
+  },
+  {
+   "id": "lev-e188ed08b1c4",
+   "title": "O Mundo na Era da Globalização",
+   "authors": [
+    "Anthony Giddens"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 34
+   },
+   "check": false,
+   "read": {
+    "title": "O Mundo na Era da Globalização",
+    "author": "Anthony Giddens"
+   }
+  },
+  {
+   "id": "lev-026cb4909df5",
+   "title": "O Mundo Global",
+   "authors": [],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 35
+   },
+   "check": true,
+   "read": {
+    "title": "O Mundo Global",
+    "author": ""
+   }
+  },
+  {
+   "id": "lev-2207fe32f984",
+   "title": "A Esperança",
+   "authors": [
+    "André Malraux"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 36
+   },
+   "check": false,
+   "read": {
+    "title": "A Esperança",
+    "author": "André Malraux"
+   }
+  },
+  {
+   "id": "lev-4534573c6aa9",
+   "title": "Better Together",
+   "authors": [
+    "Robert D. Putnam e Lewis M. Feldstein"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 37
+   },
+   "check": false,
+   "read": {
+    "title": "Better Together",
+    "author": "Robert D. Putnam e Lewis M. Feldstein"
+   }
+  },
+  {
+   "id": "lev-353143cf96d8",
+   "title": "Bowling Alone",
+   "authors": [
+    "Robert D. Putnam"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 38
+   },
+   "check": false,
+   "read": {
+    "title": "Bowling Alone",
+    "author": "Robert D. Putnam"
+   }
+  },
+  {
+   "id": "lev-fbf01d1bda06",
+   "title": "The Upswing",
+   "authors": [
+    "Robert D. Putnam"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 39
+   },
+   "check": false,
+   "read": {
+    "title": "The Upswing",
+    "author": "Robert D. Putnam"
+   }
+  },
+  {
+   "id": "lev-529c15a57ba1",
+   "title": "Soft City",
+   "authors": [
+    "David Sim"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 40
+   },
+   "check": false,
+   "read": {
+    "title": "Soft City",
+    "author": "David Sim"
+   }
+  },
+  {
+   "id": "lev-0d89ec95aae9",
+   "title": "A Caminho com Inácio",
+   "authors": [
+    "Arturo Sosa, SJ"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 41
+   },
+   "check": true,
+   "read": {
+    "title": "A Caminho com Inácio",
+    "author": "Arturo Sosa, SJ"
+   }
+  },
+  {
+   "id": "lev-a02c3bd024db",
+   "title": "Os Mendigos de Milagres",
+   "authors": [
+    "C. Virgil Gheorghiu"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 42
+   },
+   "check": false,
+   "read": {
+    "title": "Os Mendigos de Milagres",
+    "author": "C. Virgil Gheorghiu"
+   }
+  },
+  {
+   "id": "lev-bbcceb7fd147",
+   "title": "A Revolução das Plantas",
+   "authors": [
+    "Stefano Mancuso"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 43
+   },
+   "check": false,
+   "read": {
+    "title": "A Revolução das Plantas",
+    "author": "Stefano Mancuso"
+   }
+  },
+  {
+   "id": "lev-6644326d111b",
+   "title": "Rodrigues, o Intérprete",
+   "authors": [],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 44
+   },
+   "check": true,
+   "read": {
+    "title": "Rodrigues, o Intérprete",
+    "author": ""
+   }
+  },
+  {
+   "id": "lev-8fb79177b0b8",
+   "title": "A Nação das Plantas",
+   "authors": [
+    "Stefano Mancuso"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 45
+   },
+   "check": false,
+   "read": {
+    "title": "A Nação das Plantas",
+    "author": "Stefano Mancuso"
+   }
+  },
+  {
+   "id": "lev-a291da1f6629",
+   "title": "A Planta do Mundo",
+   "authors": [
+    "Stefano Mancuso"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 46
+   },
+   "check": false,
+   "read": {
+    "title": "A Planta do Mundo",
+    "author": "Stefano Mancuso"
+   }
+  },
+  {
+   "id": "lev-a5a380c92475",
+   "title": "If I Could Tell You Just One Thing...",
+   "authors": [
+    "Richard Reed"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 47
+   },
+   "check": false,
+   "read": {
+    "title": "If I Could Tell You Just One Thing...",
+    "author": "Richard Reed"
+   }
+  },
+  {
+   "id": "lev-eaa052ec70f7",
+   "title": "A Construção do Mundo",
+   "authors": [
+    "Marc Augé"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 48
+   },
+   "check": false,
+   "read": {
+    "title": "A Construção do Mundo",
+    "author": "Marc Augé"
+   }
+  },
+  {
+   "id": "lev-742f9a2730f3",
+   "title": "A Guerra dos Chips",
+   "authors": [
+    "Chris Miller"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 49
+   },
+   "check": false,
+   "read": {
+    "title": "A Guerra dos Chips",
+    "author": "Chris Miller"
+   }
+  },
+  {
+   "id": "lev-daa7f30d61ff",
+   "title": "Água em Portugal",
+   "authors": [
+    "Rodrigo Proença de Oliveira"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 50
+   },
+   "check": false,
+   "read": {
+    "title": "Água em Portugal",
+    "author": "Rodrigo Proença de Oliveira"
+   }
+  },
+  {
+   "id": "lev-227b994a5f54",
+   "title": "A Saúde Mental dos Portugueses",
+   "authors": [
+    "José Miguel Caldas de Almeida"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 51
+   },
+   "check": false,
+   "read": {
+    "title": "A Saúde Mental dos Portugueses",
+    "author": "José Miguel Caldas de Almeida"
+   }
+  },
+  {
+   "id": "lev-1d6835dce669",
+   "title": "Génesis",
+   "authors": [
+    "Edward O. Wilson"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 52
+   },
+   "check": false,
+   "read": {
+    "title": "Génesis",
+    "author": "Edward O. Wilson"
+   }
+  },
+  {
+   "id": "lev-1e48a39716a9",
+   "title": "Em Quem Podemos Confiar?",
+   "authors": [
+    "Rachel Botsman"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 53
+   },
+   "check": false,
+   "read": {
+    "title": "Em Quem Podemos Confiar?",
+    "author": "Rachel Botsman"
+   }
+  },
+  {
+   "id": "lev-758562750ea7",
+   "title": "Tolos, Impostores e Incendiários",
+   "authors": [
+    "Roger Scruton"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 54
+   },
+   "check": false,
+   "read": {
+    "title": "Tolos, Impostores e Incendiários",
+    "author": "Roger Scruton"
+   }
+  },
+  {
+   "id": "lev-ce6c7db05949",
+   "title": "Racismos",
+   "authors": [
+    "Francisco Bethencourt"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 55
+   },
+   "check": false,
+   "read": {
+    "title": "Racismos",
+    "author": "Francisco Bethencourt"
+   }
+  },
+  {
+   "id": "lev-6e684d7d4a70",
+   "title": "Unspeakable Truths",
+   "authors": [
+    "Priscilla B. Hayner"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 56
+   },
+   "check": false,
+   "read": {
+    "title": "Unspeakable Truths",
+    "author": "Priscilla B. Hayner"
+   }
+  },
+  {
+   "id": "lev-3c2e3942fd18",
+   "title": "O Século dos Genocídios",
+   "authors": [
+    "Bernard Bruneteau"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 57
+   },
+   "check": false,
+   "read": {
+    "title": "O Século dos Genocídios",
+    "author": "Bernard Bruneteau"
+   }
+  },
+  {
+   "id": "lev-b36eb38d5e3c",
+   "title": "Um Genocídio de Proximidade",
+   "authors": [
+    "Teresa Nogueira Pinto"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 58
+   },
+   "check": false,
+   "read": {
+    "title": "Um Genocídio de Proximidade",
+    "author": "Teresa Nogueira Pinto"
+   }
+  },
+  {
+   "id": "lev-d636f988e7c6",
+   "title": "A Expansão Portuguesa",
+   "authors": [
+    "Luís Filipe Thomaz"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 59
+   },
+   "check": true,
+   "read": {
+    "title": "A Expansão Portuguesa",
+    "author": "Luís Filipe Thomaz"
+   }
+  },
+  {
+   "id": "lev-60bcbc187cff",
+   "title": "The Fearless Organization",
+   "authors": [
+    "Amy C. Edmondson"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 60
+   },
+   "check": false,
+   "read": {
+    "title": "The Fearless Organization",
+    "author": "Amy C. Edmondson"
+   }
+  },
+  {
+   "id": "lev-d2c1da0dded2",
+   "title": "En un vuelo de estorninos",
+   "authors": [
+    "Giorgio Parisi"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 61
+   },
+   "check": false,
+   "read": {
+    "title": "En un vuelo de estorninos",
+    "author": "Giorgio Parisi"
+   }
+  },
+  {
+   "id": "lev-705c80c647e0",
+   "title": "A Contra-História do Comunismo",
+   "authors": [
+    "Fernando Díaz Villanueva"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 62
+   },
+   "check": false,
+   "read": {
+    "title": "A Contra-História do Comunismo",
+    "author": "Fernando Díaz Villanueva"
+   }
+  },
+  {
+   "id": "lev-f0abcf70ca3b",
+   "title": "Repensar Portugal",
+   "authors": [
+    "Padre Manuel Antunes, SJ"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 63
+   },
+   "check": false,
+   "read": {
+    "title": "Repensar Portugal",
+    "author": "Padre Manuel Antunes, SJ"
+   }
+  },
+  {
+   "id": "lev-f210e73eafa8",
+   "title": "A Cegueira do Rio",
+   "authors": [
+    "Mia Couto"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 64
+   },
+   "check": false,
+   "read": {
+    "title": "A Cegueira do Rio",
+    "author": "Mia Couto"
+   }
+  },
+  {
+   "id": "lev-aac33ecf265b",
+   "title": "Só Neste País",
+   "authors": [
+    "Filipe Santos Costa e Liliana Valente"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 65
+   },
+   "check": false,
+   "read": {
+    "title": "Só Neste País",
+    "author": "Filipe Santos Costa e Liliana Valente"
+   }
+  },
+  {
+   "id": "lev-d83a7e537675",
+   "title": "Kenya: Bridging Ethnic Divides",
+   "authors": [
+    "Alice Wairimũ Nderitũ"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 66
+   },
+   "check": false,
+   "read": {
+    "title": "Kenya: Bridging Ethnic Divides",
+    "author": "Alice Wairimũ Nderitũ"
+   }
+  },
+  {
+   "id": "lev-aae3119658a5",
+   "title": "Contos para Superar Problemas na Escola",
+   "authors": [],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 67
+   },
+   "check": false,
+   "read": {
+    "title": "Contos para Superar Problemas na Escola",
+    "author": ""
+   }
+  },
+  {
+   "id": "lev-f2d00f90b732",
+   "title": "Roma e o Seu Império",
+   "authors": [
+    "Michel Christol e Daniel Nony"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 68
+   },
+   "check": false,
+   "read": {
+    "title": "Roma e o Seu Império",
+    "author": "Michel Christol e Daniel Nony"
+   }
+  },
+  {
+   "id": "lev-6d61986898b1",
+   "title": "A Praça e a Torre",
+   "authors": [
+    "Niall Ferguson"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 69
+   },
+   "check": false,
+   "read": {
+    "title": "A Praça e a Torre",
+    "author": "Niall Ferguson"
+   }
+  },
+  {
+   "id": "lev-c6b5508e69d9",
+   "title": "Ama-me Quando Menos Mereço, Porque é Quando Mais Preciso",
+   "authors": [
+    "Jaume Funes"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 70
+   },
+   "check": false,
+   "read": {
+    "title": "Ama-me Quando Menos Mereço, Porque é Quando Mais Preciso",
+    "author": "Jaume Funes"
+   }
+  },
+  {
+   "id": "lev-3dc4952a8767",
+   "title": "¿Por qué educamos?",
+   "authors": [
+    "David Martín Díaz"
+   ],
+   "loc": {
+    "room": "casa",
+    "case": "casa-escritorio",
+    "shelf": 4,
+    "col": 5,
+    "pos": 71
+   },
+   "check": false,
+   "read": {
+    "title": "¿Por qué educamos?",
+    "author": "David Martín Díaz"
+   }
+  }
+ ]
+}
