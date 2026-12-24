@@ -149,7 +149,8 @@ async function start() {
   runSurvey();
   // Listas de livros feitas a partir das fotos, publicadas no site
   syncLists().then(() => mergeDuplicates()).then(async (n) => { await adoptLooseQuotes().catch(() => 0); return n; }).then((n) => { if (n) toast(`Juntei ${n} livros que estavam repetidos`, 4000); setTimeout(retryCovers, 20000); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncLists(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncLists(); checkUpdate(); } });
+  setTimeout(checkUpdate, 4000);
   // Resumos que ficaram noutra língua: procurar versão em português
   // Com chave de IA: todos os livros que ainda não têm resumo e temas feitos pela IA (também os que já cá estavam)
   if (hasAI()) setTimeout(() => queueEnrich(library().filter(needsEnrich).map((b) => b.id)), 8000);
@@ -157,6 +158,24 @@ async function start() {
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+}
+
+// O iPhone não recarrega uma app do ecrã principal ao voltar a ela: ver se há versão nova e recarregar
+export function appVersion() { return (document.querySelector('script[type="module"][src*="assets/index-"]')?.getAttribute('src') || '').match(/index-([\w-]+)\.js/)?.[1] || 'dev'; }
+let checking = false;
+async function checkUpdate() {
+  if (checking || !import.meta.env.PROD) return;
+  checking = true;
+  try {
+    const html = await (await fetch(`./index.html?v=${Date.now()}`, { cache: 'no-store' })).text();
+    const latest = html.match(/assets\/index-([\w-]+)\.js/)?.[1];
+    const busy = /^#\/(adicionar|rever|levantamento|citacoes\/notas)/.test(location.hash) || document.querySelector('.sheet');
+    if (latest && latest !== appVersion() && !busy) {
+      try { sessionStorage.setItem('exl-resume', '#/biblioteca'); } catch { /* */ }
+      location.reload();
+    }
+  } catch { /* sem rede */ }
+  checking = false;
 }
 
 start();

@@ -87,7 +87,7 @@ export function renderLists(el) {
   };
 }
 
-export function renderSettings(el) {
+function renderSettingsInner(el) {
   const s = getSettings();
   const missing = library().filter(needsEnrich).length;
   el.className = 'screen no-tabs';
@@ -183,5 +183,11 @@ export function renderSettings(el) {
     await saveSettings({ name: el.querySelector('#nm').value.trim() || 'Rui', dedication: el.querySelector('#ded').value.trim(), from: el.querySelector('#fr').value.trim() });
     toast('Guardado');
   };
+}
+export function renderSettings(el, ...a) {
+  const r = renderSettingsInner(el, ...a);
+  const v = (document.querySelector('script[type="module"][src*="assets/index-"]')?.getAttribute('src') || '').match(/index-([\w-]+)\.js/)?.[1] || 'dev';
+  el.insertAdjacentHTML('beforeend', `<p class="xs muted" style="text-align:center;margin:18px 0 8px">Versão da app: ${esc(v)}</p>`);
+  return r;
 }
 renderSettings.live = false;
