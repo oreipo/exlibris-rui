@@ -26,6 +26,7 @@ import { run as runSurvey, ensurePlaces, retryCovers, mergeDuplicates } from './
 import { autoOn, syncOrders, connect } from './autoorders.js';
 import { syncLists } from './lists.js';
 import { loadPending, syncSummaries } from './summaries.js';
+import { syncCovers } from './covers.js';
 import { toast } from './ui.js';
 
 const app = document.getElementById('app');
@@ -165,13 +166,13 @@ async function start() {
   // Fotos do levantamento que ficaram por ler
   runSurvey();
   // Listas de livros feitas a partir das fotos, publicadas no site
-  const ready = loadPending().then(() => syncLists()).then(() => syncSummaries());
+  const ready = loadPending().then(() => syncLists()).then(() => syncSummaries()).then(() => syncCovers());
   // Livros de exemplo: saem sozinhos (Vasco, 27 dez: «Retira os livros de exemplo»; repetiam títulos, ex.: O Velho e o Mar)
   ready.then(async () => {
     if (hasDemo() && !location.hash.startsWith('#/exemplo')) { await clearDemo(); toast('Tirei os livros de exemplo: agora só ficam os do Rui', 4000); }
   }).catch(() => {});
   ready.then(() => mergeDuplicates()).then(async (n) => { await adoptLooseQuotes().catch(() => 0); return n; }).then((n) => { if (n) toast(`Juntei ${n} livros que estavam repetidos`, 4000); setTimeout(retryCovers, 20000); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncLists().then(syncSummaries); checkUpdate(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncLists().then(syncSummaries).then(syncCovers); checkUpdate(); } });
   setTimeout(checkUpdate, 4000);
   // Resumos que ficaram noutra língua: procurar versão em português
   // Com chave de IA: todos os livros que ainda não têm resumo e temas feitos pela IA (também os que já cá estavam)
