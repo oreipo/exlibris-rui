@@ -11,7 +11,7 @@ import { queueEnrich } from './enrich.js';
 export const SURVEY_PLACES = [
   { id: 'forum', name: 'Fórum', cases: [['forum-escritorio', 'Estante escritório RM'], ['forum-entrada', 'Estante entrada escritório RM']] },
   { id: 'casa', name: 'Casa', cases: [['casa-escritorio', 'Estante do escritório', { shelves: 6, cols: 5, note: '', missing: ['4.1', '4.2', '5.1', '5.2', '6.1', '6.2'] }], ['casa-corredor', 'Estante do corredor', { shelves: 7, cols: 3, note: '', modules: [{ s: 7 }, { s: 4, d: 6 }, { s: 7 }] }]] },
-  { id: 'carapinha', name: 'Carapinha', cases: [['carapinha-entrada', 'Estante da entrada', { shelves: 2, cols: 2, note: '', modules: [{ s: 2 }, { s: 2 }] }], ['carapinha-corredor', 'Estante do corredor'], ['carapinha-quarto', 'Estante do quarto'], ['carapinha-cave', 'Estante da cave']] },
+  { id: 'carapinha', name: 'Carapinha', cases: [['carapinha-entrada', 'Estante da entrada', { shelves: 2, cols: 2, note: '', modules: [{ s: 2 }, { s: 2 }] }], ['carapinha-corredor', 'Estante do corredor', { shelves: 7, cols: 3, note: '', modules: [{ s: 7 }, { s: 7 }, { s: 7 }] }], ['carapinha-quarto', 'Estante do quarto'], ['carapinha-cave', 'Estante da cave']] },
 ];
 
 export async function ensurePlaces() {
