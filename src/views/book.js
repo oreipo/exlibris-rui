@@ -41,6 +41,7 @@ export function renderBook(el, id) {
       <h1>${esc(b.title)}</h1>
       ${b.subtitle ? `<p class="small muted">${esc(b.subtitle)}</p>` : ''}
       <p class="by">${(b.authors || []).map((a) => `<a href="#/livros/autor/${encodeURIComponent(a)}" style="text-decoration:none">${esc(a)}</a>`).join(', ') || '<span class="muted">Autor desconhecido</span>'}</p>
+      ${b.authorFound && b.authors?.length && !b.check ? '<p class="xs muted">O autor não está na lombada: foi encontrado por pesquisa.</p>' : ''}
       ${meta ? `<div class="meta-row">${[b.genre, b.year, b.pages && `${b.pages} págs.`, b.publisher].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
     </div>
 
@@ -327,7 +328,7 @@ function editSheet(b) {
         title: typed || b.title,
         authors: v('#e-a').split(',').map((s) => s.trim()).filter(Boolean),
         year: v('#e-y'), pages: +v('#e-p') || null, publisher: v('#e-e'), cover: v('#e-c'),
-        ...(still ? {} : { check: false, checkNote: '', unknown: false, edited: true }),
+        ...(still ? {} : { check: false, checkNote: '', unknown: false, edited: true, authorFound: false }),
       });
       // Resumo escrito ou corrigido à mão: a IA e as pesquisas já não lhe mexem
       const sum = v('#e-s');

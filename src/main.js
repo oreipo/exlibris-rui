@@ -25,6 +25,7 @@ import { renderArrange } from './views/arrange.js';
 import { run as runSurvey, ensurePlaces, retryCovers, mergeDuplicates } from './survey.js';
 import { autoOn, syncOrders, connect } from './autoorders.js';
 import { syncLists } from './lists.js';
+import { loadPending, syncSummaries } from './summaries.js';
 import { toast } from './ui.js';
 
 const app = document.getElementById('app');
@@ -151,12 +152,13 @@ async function start() {
   // Fotos do levantamento que ficaram por ler
   runSurvey();
   // Listas de livros feitas a partir das fotos, publicadas no site
-  syncLists().then(() => mergeDuplicates()).then(async (n) => { await adoptLooseQuotes().catch(() => 0); return n; }).then((n) => { if (n) toast(`Juntei ${n} livros que estavam repetidos`, 4000); setTimeout(retryCovers, 20000); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncLists(); checkUpdate(); } });
+  const ready = loadPending().then(() => syncLists()).then(() => syncSummaries());
+  ready.then(() => mergeDuplicates()).then(async (n) => { await adoptLooseQuotes().catch(() => 0); return n; }).then((n) => { if (n) toast(`Juntei ${n} livros que estavam repetidos`, 4000); setTimeout(retryCovers, 20000); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncLists().then(syncSummaries); checkUpdate(); } });
   setTimeout(checkUpdate, 4000);
   // Resumos que ficaram noutra língua: procurar versão em português
   // Com chave de IA: todos os livros que ainda não têm resumo e temas feitos pela IA (também os que já cá estavam)
-  if (hasAI()) setTimeout(() => queueEnrich(library().filter(needsEnrich).map((b) => b.id)), 8000);
+  if (hasAI()) ready.catch(() => {}).then(() => setTimeout(() => queueEnrich(library().filter(needsEnrich).map((b) => b.id)), 8000));
   else queueEnrich(library().filter((b) => b.summary && b.summarySource !== 'ia' && !isPortuguese(b.summary)).map((b) => b.id));
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

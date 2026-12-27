@@ -156,7 +156,7 @@ export async function importSurvey(data) {
       // Já cá estava sem cubo/prateleira: fica com o sítio que o levantamento traz
       if (b.loc?.shelf && !same.loc?.shelf && same.loc?.room === b.loc.room) next.loc = { ...same.loc, ...b.loc };
       // Ainda por confirmar: recebe a nota nova. O que o Rui já confirmou ou corrigiu fica como está.
-      if (same.id === b.id && same.check && !same.edited) {
+      if (same.id === b.id && same.check && !same.edited && !same.siteNote) {
         next.check = !!b.check;
         next.checkNote = b.checkNote || '';
         if (b.unknown && !same.unknown) Object.assign(next, { unknown: true, ...noDetails(same) });

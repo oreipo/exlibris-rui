@@ -4,8 +4,10 @@ import { getBook, saveBook, library } from './db.js';
 import { fetchDescription, searchGoogle } from './books.js';
 import { isPortuguese, detectLang, translateToPt } from './lang.js';
 import { hasAI, enrich, webSummary } from './ai.js';
+import { waitsForSite } from './summaries.js';
 
 const queue = [];
+const forced = new Set(); // pedidos à mão, na página do livro
 let running = false;
 const status = new Map(); // id -> 'a tratar' | 'erro: …'
 
@@ -20,6 +22,7 @@ export function allThemes() {
 export function needsEnrich(b) {
   if (b.wish || b.demo || b.unknown) return false; // unknown: título por escrever
   if (b.summarySource === 'rui') return false; // escrito à mão: não mexer
+  if (waitsForSite(b)) return false; // o resumo vai chegar pelo site
   if (!b.summary) return true;
   if (b.summarySource !== 'ia' && !isPortuguese(b.summary)) return true;
   // summaryV 2: resumos mais completos (27 dez); os antigos feitos pela IA são refeitos uma vez
@@ -31,6 +34,7 @@ export function queueEnrich(ids, { force = false } = {}) {
     const b = getBook(id);
     if (!b) continue;
     if (b.unknown || (!force && !needsEnrich(b))) continue;
+    if (force) forced.add(id);
     if (!queue.includes(id)) queue.push(id);
   }
   run();
@@ -45,6 +49,8 @@ async function run() {
     const id = queue.shift();
     const b = getBook(id);
     if (!b) continue;
+    if (!forced.has(id) && !needsEnrich(b)) continue; // entretanto chegou o resumo do site
+    forced.delete(id);
     status.set(id, 'a tratar');
     try {
       if (!b.description) b.description = await fetchDescription(b);
@@ -63,6 +69,7 @@ async function run() {
           quote: b.quote?.source === 'rui' ? b.quote : (out.quote?.trim() ? { text: out.quote.trim(), source: 'ia' } : null),
           summarySource: mine ? 'rui' : 'ia',
           summaryV: 2,
+          summarySite: false,
         });
       } else if (!b.summary || !isPortuguese(b.summary)) {
         const pt = await portugueseSummary(b);
