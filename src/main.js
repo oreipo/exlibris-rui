@@ -7,7 +7,7 @@ import { renderShelves } from './views/shelves.js';
 import { renderAdd, renderReview, leaveAdd } from './views/add.js';
 import { renderDiscover } from './views/discover.js';
 import { renderOrders } from './views/orders.js';
-import { loadDemo, hasDemo } from './demo.js';
+import { loadDemo, hasDemo, clearDemo } from './demo.js';
 import { queueEnrich, needsEnrich } from './enrich.js';
 import { hasAI } from './ai.js';
 import { isPortuguese } from './lang.js';
@@ -161,6 +161,10 @@ async function start() {
   runSurvey();
   // Listas de livros feitas a partir das fotos, publicadas no site
   const ready = loadPending().then(() => syncLists()).then(() => syncSummaries());
+  // Livros de exemplo: saem sozinhos (Vasco, 27 dez: «Retira os livros de exemplo»; repetiam títulos, ex.: O Velho e o Mar)
+  ready.then(async () => {
+    if (hasDemo() && !location.hash.startsWith('#/exemplo')) { await clearDemo(); toast('Tirei os livros de exemplo: agora só ficam os do Rui', 4000); }
+  }).catch(() => {});
   ready.then(() => mergeDuplicates()).then(async (n) => { await adoptLooseQuotes().catch(() => 0); return n; }).then((n) => { if (n) toast(`Juntei ${n} livros que estavam repetidos`, 4000); setTimeout(retryCovers, 20000); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncLists().then(syncSummaries); checkUpdate(); } });
   setTimeout(checkUpdate, 4000);

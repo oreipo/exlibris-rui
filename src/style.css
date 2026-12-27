@@ -490,3 +490,6 @@ textarea.grow { min-height: 190px; resize: none; overflow: hidden; font-size: 16
 
 [data-refresh] .screen, [data-refresh].screen, [data-refresh] { animation: none !important; }
 .hero .big-cover.has-img .bt, .hero .big-cover.has-img .ba { display: none; }
+.copies { display: flex; flex-direction: column; gap: 6px; }
+.copy-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--fill); color: inherit; text-decoration: none; font-size: 14px; }
+.copy-row span { flex: 1; }

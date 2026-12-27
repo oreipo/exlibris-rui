@@ -1,7 +1,7 @@
 import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettings, newId } from '../db.js';
 import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt, isModular, cellName, quoteHtml, autogrow } from '../ui.js';
 import { caseSheet } from './shelves.js';
-import { spineColor, coverCandidates } from '../books.js';
+import { spineColor, coverCandidates, sameBook } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
 import { fillDetails, noDetails } from '../survey.js';
 import { hasAI, readQuotePhoto, fileToJpegB64 } from '../ai.js';
@@ -77,6 +77,14 @@ export function renderBook(el, id) {
       </a>
       <button class="pill" data-loc>${b.loc?.room ? 'Mudar' : 'Definir'}</button>
     </div>
+    ${(() => {
+      // Exemplares a sério do mesmo livro (ex.: um na entrada e outro no corredor)
+      const others = b.wish || b.demo ? [] : library().filter((x) => x.id !== b.id && !x.demo && sameBook(x, b));
+      if (!others.length) return '';
+      return `<div class="card copies"><p style="font-weight:600">Tens ${others.length + 1} exemplares deste livro</p>
+        <p class="xs muted">Não é engano: estão em sítios diferentes.</p>
+        ${others.map((o) => `<a class="copy-row" href="#/livro/${o.id}">${icon('pin', 16)}<span>${esc(locText(o.loc, { short: true }))}${o.loc?.pos ? ` · ${o.loc.pos}.º a contar da esquerda` : ''}</span>${icon('next', 16)}</a>`).join('')}</div>`;
+    })()}
 
     ${b.loan?.to ? `
     <div class="card" style="display:flex;align-items:center;gap:14px;background:var(--cream)">
