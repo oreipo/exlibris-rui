@@ -146,9 +146,10 @@ export async function readQuotePhoto(imageB64, book) {
 const ENRICH_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['summary', 'keywords', 'themes', 'genre', 'quote'],
+  required: ['known', 'summary', 'keywords', 'themes', 'genre', 'quote'],
   properties: {
-    summary: { type: 'string', description: 'Resumo sem spoilers, 90 a 140 palavras, PT-PT' },
+    known: { type: 'boolean', description: 'true se conheces mesmo este livro (não só o autor ou o título)' },
+    summary: { type: 'string', description: 'Resumo sem spoilers, 160 a 230 palavras, PT-PT, em 2 ou 3 parágrafos separados por linha em branco' },
     keywords: { type: 'array', items: { type: 'string' }, description: '6 a 8 palavras-chave curtas (pessoas, lugares, épocas, conceitos)' },
     themes: { type: 'array', items: { type: 'string' }, description: '3 a 5 temas, cada um com 1 a 4 palavras' },
     genre: { type: 'string', description: 'Género principal numa ou duas palavras' },
@@ -169,13 +170,61 @@ export async function enrich(book, existingThemes = []) {
     : '';
   return ask({
     system: SYSTEM,
-    effort: 'low',
+    effort: 'medium',
     schema: ENRICH_SCHEMA,
-    maxTokens: 4000,
+    maxTokens: 8000,
     content: [{
       type: 'text',
-      text: `Faz a ficha deste livro para a biblioteca de casa. Se não conheceres o livro, baseia-te só na informação dada e não inventes factos.\n\n${info}${reuse}`,
+      text: `Faz a ficha deste livro para a biblioteca de casa de um leitor culto e curioso.\n\n${info}${reuse}\n\n${SUMMARY_RULES}`,
     }],
+  });
+}
+
+const SUMMARY_RULES = `Como escrever o resumo:
+- Concreto e específico deste livro: de que trata, quem são as pessoas ou personagens principais, onde e quando se passa, a tese ou a pergunta central, o que se aprende ou o que acontece no início (sem contar o fim).
+- Um parágrafo sobre o autor e o contexto (quem é, porque escreveu este livro, como foi recebido), só com factos de que tenhas a certeza.
+- Nada de frases feitas que servem para qualquer livro ("uma obra que convida à reflexão", "uma viagem fascinante", "leitura obrigatória", "neste livro, o autor…"). Nada de adjetivos vazios.
+- Se não conheces o livro e a informação dada é pouca, diz só o que se sabe com segurança, em menos palavras, sem inventar.`;
+
+// Resumo com pesquisa na web, para livros que a IA não conhece (cerca de 2 a 3 cêntimos por livro)
+export async function webSummary(book) {
+  const { model } = getSettings();
+  const m = model || 'claude-opus-5-5';
+  const fb = /haiku/.test(m) ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
+  const messages = [{ role: 'user', content: `Procura na web informação sobre este livro e escreve o resumo para a ficha da biblioteca de casa.\n\nTítulo: ${book.title}\nAutor: ${(book.authors || []).join(', ')}${book.year ? `\nAno: ${book.year}` : ''}${book.publisher ? `\nEditora: ${book.publisher}` : ''}\n\n${SUMMARY_RULES}\n\nResponde APENAS com o resumo (160 a 230 palavras, 2 ou 3 parágrafos), sem títulos nem fontes. Se não encontrares nada sobre este livro, responde só: NADA` }];
+  let res;
+  try {
+    for (let i = 0; i < 3; i++) {
+      res = await client().beta.messages.create({ model: m, max_tokens: 6000, ...fb, system: SYSTEM, output_config: { effort: 'low' }, tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 2 }], messages });
+      if (res.stop_reason !== 'pause_turn') break;
+      messages.push({ role: 'assistant', content: res.content });
+    }
+  } catch (e) { throw new Error(friendlyError(e)); }
+  const text = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+  return /^NADA\b/.test(text) || text.length < 80 ? '' : text;
+}
+
+// ---------- Ficha de livro a partir de uma foto (capa, contracapa ou página de rosto) ----------
+const BOOKPHOTO_SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['title', 'subtitle', 'authors', 'publisher', 'year', 'isbn', 'collection'],
+  properties: {
+    title: { type: 'string', description: 'Título exatamente como aparece' },
+    subtitle: { type: 'string' },
+    authors: { type: 'array', items: { type: 'string' } },
+    publisher: { type: 'string', description: 'Editora, se aparecer' },
+    year: { type: 'string', description: 'Ano, só se aparecer' },
+    isbn: { type: 'string', description: 'ISBN só com algarismos (e X), se aparecer' },
+    collection: { type: 'string', description: 'Coleção, se aparecer' },
+  },
+};
+export async function readBookPhoto(imageB64, mediaType = 'image/jpeg') {
+  return ask({
+    system: SYSTEM, effort: 'low', schema: BOOKPHOTO_SCHEMA, maxTokens: 3000,
+    content: [
+      { type: 'image', source: { type: 'base64', media_type: mediaType, data: imageB64 } },
+      { type: 'text', text: 'Esta é uma foto de um livro (capa, contracapa, lombada ou página de rosto). Lê o que lá está escrito: título, subtítulo, autor(es), editora, ano, ISBN e coleção. Copia exatamente; deixa vazio o que não se vê. Não inventes.' },
+    ],
   });
 }
 

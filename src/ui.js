@@ -154,3 +154,12 @@ export const byPt = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
 
 /** Texto de citação para HTML: mantém as mudanças de linha (e os " / " dos versos). */
 export function quoteHtml(text) { return esc(text).replace(/ \/ /g, '<br>').replace(/\n/g, '<br>'); }
+
+/** Caixa de texto que cresce com o que se escreve. */
+export function autogrow(ta) {
+  if (!ta) return;
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight + 3}px`; };
+  ta.addEventListener('input', fit);
+  requestAnimationFrame(fit);
+  setTimeout(fit, 300);
+}

@@ -145,7 +145,7 @@ export function renderLibrary(el) {
       ${icon('book', 40, 'style="color:#C98A1B"')}
       <h2>Ainda não há livros</h2>
       <p class="hint">Começa por uma prateleira: tira uma foto às lombadas, ou lê o código de barras de um livro.</p>
-      <a class="btn" href="#/adicionar">${icon('camera', 20)} Adicionar livros</a>
+      <a class="btn" href="#/novo">${icon('camera', 20)} Adicionar livros</a>
       <a class="link" href="#/exemplo">Ou ver com livros de exemplo</a>
     </div>`}
   `;

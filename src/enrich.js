@@ -3,7 +3,7 @@ import { getSettings, saveSettings } from './db.js';
 import { getBook, saveBook, library } from './db.js';
 import { fetchDescription, searchGoogle } from './books.js';
 import { isPortuguese, detectLang, translateToPt } from './lang.js';
-import { hasAI, enrich } from './ai.js';
+import { hasAI, enrich, webSummary } from './ai.js';
 
 const queue = [];
 let running = false;
@@ -22,7 +22,8 @@ export function needsEnrich(b) {
   if (b.summarySource === 'rui') return false; // escrito à mão: não mexer
   if (!b.summary) return true;
   if (b.summarySource !== 'ia' && !isPortuguese(b.summary)) return true;
-  return hasAI() && (b.summarySource !== 'ia' || b.quote === undefined);
+  // summaryV 2: resumos mais completos (27 dez); os antigos feitos pela IA são refeitos uma vez
+  return hasAI() && (b.summarySource !== 'ia' || b.quote === undefined || b.summaryV !== 2);
 }
 
 export function queueEnrich(ids, { force = false } = {}) {
@@ -50,6 +51,10 @@ async function run() {
       if (hasAI()) {
         const out = await enrich(b, allThemes().map(([t]) => t));
         const mine = b.summarySource === 'rui';
+        // Livro que a IA não conhece e sem descrição da editora: procurar na web
+        if (!mine && !out.known && !(b.description || '').trim()) {
+          try { const w = await webSummary(b); if (w) out.summary = w; } catch { /* fica o resumo curto */ }
+        }
         Object.assign(b, {
           summary: mine ? b.summary : out.summary,
           keywords: out.keywords,
@@ -57,6 +62,7 @@ async function run() {
           genre: out.genre,
           quote: b.quote?.source === 'rui' ? b.quote : (out.quote?.trim() ? { text: out.quote.trim(), source: 'ia' } : null),
           summarySource: mine ? 'rui' : 'ia',
+          summaryV: 2,
         });
       } else if (!b.summary || !isPortuguese(b.summary)) {
         const pt = await portugueseSummary(b);

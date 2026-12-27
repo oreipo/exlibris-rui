@@ -1,5 +1,5 @@
 import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettings, newId } from '../db.js';
-import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt, isModular, cellName, quoteHtml } from '../ui.js';
+import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt, isModular, cellName, quoteHtml, autogrow } from '../ui.js';
 import { caseSheet } from './shelves.js';
 import { spineColor, coverCandidates } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
@@ -93,6 +93,7 @@ export function renderBook(el, id) {
         : enr === 'a tratar' ? '<div style="display:flex;gap:10px;align-items:center"><span class="spinner"></span><span class="muted small">A preparar o resumo…</span></div>'
         : enr?.startsWith('erro') ? `<p class="hint">Não foi possível gerar o resumo: ${esc(enr.slice(6))}</p>`
         : `<p class="hint">Ainda sem resumo em português.</p>`}
+      ${b.summarySource === 'ia' && hasAI() && enr !== 'a tratar' ? '<button class="link" data-enrich style="align-self:flex-start">Refazer o resumo com a IA</button>' : ''}
       ${(!b.summary || (hasAI() && b.summarySource !== 'ia' && b.summarySource !== 'rui')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
     </div>
 
@@ -122,7 +123,7 @@ export function renderBook(el, id) {
 
     <div class="card field">
       <label for="notes" style="font:600 21px var(--serif);color:var(--ink);letter-spacing:-.015em">Notas</label>
-      <textarea id="notes" placeholder="Uma citação, de quem foi oferta, o que achou…">${esc(b.notes || '')}</textarea>
+      <textarea id="notes" class="grow" rows="8" placeholder="O que achou, de quem foi oferta, onde o comprou, uma ideia que ficou…">${esc(b.notes || '')}</textarea>
     </div>
 
     ${b.isbn ? `<p class="xs muted" style="text-align:center">ISBN ${esc(b.isbn)} · adicionado a ${fmtDate(b.addedAt)}</p>` : ''}
@@ -161,6 +162,7 @@ export function renderBook(el, id) {
   el.querySelector('[data-enrich]')?.addEventListener('click', () => { queueEnrich([b.id], { force: true }); setTimeout(() => location.hash === `#/livro/${b.id}` && renderBook(el, id), 50); });
   el.querySelector('[data-q]').onclick = () => quoteSheet(b);
   el.querySelectorAll('[data-qed]').forEach((x) => x.onclick = () => editSavedQuote(b.id, +x.dataset.qed, () => renderBook(el, id)));
+  autogrow(el.querySelector('#notes'));
   el.querySelector('#notes').addEventListener('change', (e) => save({ notes: e.target.value }, 'Notas guardadas'));
   el.querySelector('[data-bought]')?.addEventListener('click', async () => {
     const loc = await pickLocation(null, { title: 'Onde vai ficar?' });

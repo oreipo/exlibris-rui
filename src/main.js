@@ -14,6 +14,7 @@ import { isPortuguese } from './lang.js';
 import { library } from './db.js';
 import { renderLists, renderSettings } from './views/lists.js';
 import { renderSplash } from './views/splash.js';
+import { renderNewBook, leaveNewBook } from './views/newbook.js';
 import { renderNotesImport } from './views/notesimport.js';
 import { adoptLooseQuotes } from './notesquotes.js';
 import { renderCitations } from './views/citations.js';
@@ -35,6 +36,7 @@ const routes = [
   [/^\/livro\/([\w-]+)$/, renderBook, null],
   [/^\/estantes(?:\/(.+))?$/, renderShelves, 'estantes'],
   [/^\/adicionar$/, renderAdd, null],
+  [/^\/novo$/, renderNewBook, null],
   [/^\/rever$/, renderReview, null],
   [/^\/descobrir$/, renderDiscover, 'descobrir'],
   [/^\/listas$/, renderLists, 'listas'],
@@ -58,7 +60,7 @@ function tabbar(active) {
   return `<nav class="tabbar" aria-label="Separadores">
     ${t('biblioteca', 'Biblioteca', 'book')}
     ${t('estantes', 'Estantes', 'shelves')}
-    <a href="#/adicionar" class="tab cam" aria-label="Adicionar livros"><span class="cam-btn">${icon('camera', 26)}</span></a>
+    <a href="#/novo" class="tab cam" aria-label="Livro novo"><span class="cam-btn">${icon('camera', 26)}</span></a>
     ${t('descobrir', 'Descobrir', 'compass')}
     ${t('citacoes', 'Citações', 'quote')}
   </nav>`;
@@ -68,6 +70,7 @@ export function route() {
   const path = decodeURIComponent(location.hash.replace(/^#/, '')) || '/';
   if (!/^\/(abertura|ligar|exemplo|adicionar|rever)/.test(path)) { try { localStorage.setItem('exl-last', JSON.stringify({ hash: location.hash, at: Date.now() })); } catch { /* */ } }
   if (!path.startsWith('/adicionar') && !path.startsWith('/rever')) leaveAdd();
+  if (!path.startsWith('/novo')) leaveNewBook();
   for (const [re, view, tab] of routes) {
     const m = path.match(re);
     if (m) {
@@ -133,7 +136,7 @@ async function start() {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
     const away = hiddenAt && Date.now() - hiddenAt > 2 * 60 * 1000;
     hiddenAt = 0;
-    const busy = /^#\/(adicionar|rever|abertura|levantamento)/.test(location.hash) || document.querySelector('.sheet, .sheet-wrap, dialog[open]');
+    const busy = /^#\/(adicionar|rever|abertura|levantamento|novo)/.test(location.hash) || document.querySelector('.sheet, .sheet-wrap, dialog[open]');
     if (away && !busy) {
       try { sessionStorage.setItem('exl-resume', '#/biblioteca'); } catch { /* */ }
       location.hash = '#/abertura';
@@ -169,7 +172,7 @@ async function checkUpdate() {
   try {
     const html = await (await fetch(`./index.html?v=${Date.now()}`, { cache: 'no-store' })).text();
     const latest = html.match(/assets\/index-([\w-]+)\.js/)?.[1];
-    const busy = /^#\/(adicionar|rever|levantamento|citacoes\/notas)/.test(location.hash) || document.querySelector('.sheet');
+    const busy = /^#\/(adicionar|rever|levantamento|citacoes\/notas|novo)/.test(location.hash) || document.querySelector('.sheet');
     if (latest && latest !== appVersion() && !busy) {
       try { sessionStorage.setItem('exl-resume', '#/biblioteca'); } catch { /* */ }
       location.reload();
