@@ -122,6 +122,7 @@ async function start() {
   await ensurePlaces();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   window.addEventListener('hashchange', route);
+  window.addEventListener('exl-redraw', refresh);
   // Redesenhar quando os dados mudam, mas sem tremer: esperar que as mudanças acalmem
   // (com 1000+ livros, a IA e as capas gravam muitas vezes seguidas) e nunca enquanto se mexe no ecrã.
   let timer = null, firstAt = 0, touchedAt = 0;

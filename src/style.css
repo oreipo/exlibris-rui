@@ -265,7 +265,7 @@ p { margin: 0; }
 @keyframes up { from { transform: translateY(60px); opacity: .4; } }
 @keyframes fade { from { opacity: 0; } }
 
-#toast { width: max-content; font-family: var(--sans); position: fixed; left: 50%; bottom: calc(var(--tabbar) + 10px); transform: translateX(-50%) translateY(16px) scale(.96); background: var(--green); color: #fff; padding: 14px 20px; border-radius: 10px; font-size: 16px; font-weight: 500; opacity: 0; pointer-events: none; transition: all .28s var(--ease); z-index: 60; max-width: 90vw; text-align: center; box-shadow: 0 16px 40px -12px rgba(16,34,27,.5); }
+#toast { width: max-content; pointer-events: none; font-family: var(--sans); position: fixed; left: 50%; bottom: calc(var(--tabbar) + 10px); transform: translateX(-50%) translateY(16px) scale(.96); background: var(--green); color: #fff; padding: 14px 20px; border-radius: 10px; font-size: 16px; font-weight: 500; opacity: 0; pointer-events: none; transition: all .28s var(--ease); z-index: 60; max-width: 90vw; text-align: center; box-shadow: 0 16px 40px -12px rgba(16,34,27,.5); }
 #toast.show { opacity: 1; transform: translateX(-50%); }
 
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(138,75,22,.22); border-top-color: var(--gold-2); animation: spin .8s linear infinite; flex-shrink: 0; }
@@ -507,11 +507,22 @@ textarea.grow { min-height: 190px; resize: none; overflow: hidden; font-size: 16
 .seg a.on { background: var(--green); color: var(--on-green); font-weight: 700; }
 
 /* ---------- pequenas peças ---------- */
-.hello { font-size: clamp(27px, 8.8vw, 36px); line-height: 1.1; margin-top: 2px; }
+.hello { font-size: clamp(26px, 8.4vw, 34px); line-height: 1.1; margin-top: 2px; }
 .row-link { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
+#count { font-size: 21px; white-space: nowrap; }
+.splash .btn.gold, .sp-estante .btn.gold, .sp-moderno .btn.gold, .sp-livro .btn.gold { background: var(--gold); color: var(--ink-2); }
 .house-opt { min-height: 60px; font-size: 18px; font-weight: 600; padding: 8px 16px; }
 .house-opt .muted { font-size: 16px; font-weight: 500; }
 .where-ed { display: block; width: 100%; min-height: 46px; border-top: 1px solid var(--line); }
 .cite { display: flex; gap: 14px; align-items: center; margin-top: 14px; text-decoration: none; color: inherit; }
 .cite b { display: block; font-size: 16px; line-height: 1.25; }
 .cite span span { font-size: 15px; color: var(--muted); }
+
+@media (max-width: 359px) {
+  .today { gap: 14px; }
+  .today .cover { width: 116px !important; height: 172px !important; }
+  .today h2 { font-size: 21px; }
+  .today .say { -webkit-line-clamp: 3; font-size: 15px; }
+  .tab { font-size: 12px; }
+  .section-h #count { font-size: 19px; }
+}

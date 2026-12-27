@@ -127,7 +127,7 @@ export function renderBook(el, id) {
     ${b.isbn ? `<p class="xs muted" style="text-align:center">ISBN ${esc(b.isbn)} · adicionado a ${fmtDate(b.addedAt)}</p>` : ''}
   `;
 
-  const save = async (patch, msg) => { Object.assign(b, patch); await saveBook(b); if (msg) toast(msg); };
+  const save = async (patch, msg) => { Object.assign(b, patch); await saveBook(b); if (msg) toast(msg); if (!('notes' in patch)) redraw(); };
 
   el.querySelector('[data-back]').onclick = () => (history.length > 1 ? history.back() : (location.hash = '#/biblioteca'));
   el.querySelector('[data-fav]').onclick = () => save({ fav: !b.fav }, b.fav ? 'Tirado dos favoritos' : 'Nos favoritos');
@@ -192,6 +192,9 @@ function placeCard(b) {
     </a>
     <button class="link where-ed" data-loc>Mudar de sítio</button></div>`;
 }
+
+/** O que a pessoa acabou de fazer vê-se logo, sem esperar que as gravações em segundo plano acalmem. */
+const redraw = () => window.dispatchEvent(new Event('exl-redraw'));
 
 function moreSheet(b) {
   sheet(`
@@ -261,7 +264,7 @@ export function quoteSheet(b) {
       const cur = getBook(b.id);
       const list = [...myQuotes(cur), { text: t, source: 'rui', at: Date.now(), ...(page ? { page } : {}) }];
       await saveBook({ ...cur, quotes: list, quote: cur.quote?.source === 'rui' ? null : cur.quote });
-      close(); toast('Citação guardada');
+      close(); toast('Citação guardada'); redraw();
     };
   });
 }
@@ -283,6 +286,7 @@ function lendSheet(b) {
       await saveBook(b);
       close();
       toast(`Emprestado a ${to}`);
+      redraw();
     };
   });
 }
@@ -359,6 +363,7 @@ export function editSheet(b, after) {
       if (retitled) fillDetails([b.id]);
       close();
       toast('Guardado');
+      redraw();
       after?.(b);
     };
   });

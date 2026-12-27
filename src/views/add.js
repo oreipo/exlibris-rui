@@ -30,9 +30,9 @@ function addCandidate(c) {
 export function renderAdd(el) {
   if (!loc) loc = getSettings().lastLoc || null;
   const ai = hasAI();
-  el.className = 'screen no-tabs';
+  el.className = '';
   el.innerHTML = `
-    <div class='screen no-tabs' style="gap:16px">
+    <div class="screen no-tabs" style="gap:16px">
       <div class="topbar">
         <a href="#/biblioteca" class="icon-btn" aria-label="Fechar">${icon('close', 20)}</a>
         <p style="font-weight:600;font-size:16px">Adicionar livros</p>
