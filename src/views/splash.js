@@ -2,7 +2,7 @@ import { nextQuote } from '../quotes.js';
 // Ecrã de abertura: várias capas à escolha (Definições › Abertura).
 import { getSettings, saveSettings } from '../db.js';
 import { esc, icon } from '../ui.js';
-import { allPhotos, prints } from '../photos.js';
+import { allPhotos } from '../photos.js';
 
 export const SPLASHES = [
   { id: 'foto', name: 'Mariscadores (fotografias)' },
@@ -14,14 +14,14 @@ export const SPLASHES = [
 ];
 
 
-function bookIcon(color = '#EDBE63', size = 56) {
+function bookIcon(color = '#FFD67A', size = 56) {
   return `<svg width="${size}" height="${Math.round(size * 0.72)}" viewBox="0 0 56 40" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M28 8C21 3 11 3 4 6v28c7-3 17-3 24 2 7-5 17-5 24-2V6c-7-3-17-3-24 2z"/><path d="M28 8v28"/></svg>`;
 }
 
 function tinta(s) {
   const bars = [[10, 150, 22], [34, 120, 16], [52, 170, 28], [82, 135, 18], [102, 185, 24], [128, 110, 14], [144, 160, 30], [176, 130, 20], [198, 175, 18], [218, 115, 26], [246, 155, 16], [264, 125, 24], [290, 180, 20], [312, 140, 28], [342, 165, 18], [362, 125, 22]];
   return `<div class="splash">
-    <svg class="books-bg" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#1F2847">${bars.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${300 - y}"/>`).join('')}</g></svg>
+    <svg class="books-bg" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#1D4435">${bars.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${300 - y}"/>`).join('')}</g></svg>
     <div class="rise">${bookIcon()}<p class="ex">Ex libris</p><h1>${esc(s.name)}</h1><p class="sub">Biblioteca de casa</p></div>
     <p class="ded">${esc(s.dedication)}</p>
     <p class="from">Bom Natal! · ${esc(s.from)}</p>
@@ -35,9 +35,9 @@ function exlibris(s) {
   return `<div class="sp sp-exlibris">
     <div class="plate rise">
       <svg class="frame" viewBox="0 0 300 420" preserveAspectRatio="none" aria-hidden="true">
-        <rect x="6" y="6" width="288" height="408" rx="4" fill="none" stroke="#141B33" stroke-width="2"/>
-        <rect x="14" y="14" width="272" height="392" rx="2" fill="none" stroke="#141B33" stroke-width=".8"/>
-        ${[[14, 14], [286, 14], [14, 406], [286, 406]].map(([x, y]) => `<g transform="translate(${x} ${y})"><circle r="7" fill="#F6F2EA" stroke="#141B33" stroke-width="1"/><circle r="2.4" fill="#C98A1B"/></g>`).join('')}
+        <rect x="6" y="6" width="288" height="408" rx="4" fill="none" stroke="#1E3229" stroke-width="2"/>
+        <rect x="14" y="14" width="272" height="392" rx="2" fill="none" stroke="#1E3229" stroke-width=".8"/>
+        ${[[14, 14], [286, 14], [14, 406], [286, 406]].map(([x, y]) => `<g transform="translate(${x} ${y})"><circle r="7" fill="#F6F2EA" stroke="#1E3229" stroke-width="1"/><circle r="2.4" fill="#C98A1B"/></g>`).join('')}
       </svg>
       <p class="ex">Ex libris</p>
       <div class="seal"><span>${ini}</span></div>
@@ -63,12 +63,12 @@ function estante(s) {
       out.push(`<rect x="${x}" y="${y + 118 - h}" width="${w}" height="${h}" rx="1" fill="${cols[Math.floor(rnd() * cols.length)]}"/><rect x="${x + 2}" y="${y + 118 - h + 10}" width="${w - 4}" height="2" fill="rgba(255,255,255,.25)"/>`);
       x += w + 1.5;
     }
-    return `${out.join('')}<rect x="0" y="${y + 118}" width="390" height="14" fill="#8A6447"/>`;
+    return `${out.join('')}<rect x="0" y="${y + 118}" width="390" height="14" fill="#C89A5C"/>`;
   }).join('');
   return `<div class="sp sp-estante">
     <svg class="shelf-art" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="390" height="844" fill="#2A1D14"/>${shelves}
-      <defs><radialGradient id="lamp" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#FFD48A" stop-opacity=".0"/><stop offset=".55" stop-color="#0C1124" stop-opacity=".55"/><stop offset="1" stop-color="#0C1124" stop-opacity=".92"/></radialGradient></defs>
+      <defs><radialGradient id="lamp" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#FFD48A" stop-opacity=".0"/><stop offset=".55" stop-color="#12281F" stop-opacity=".55"/><stop offset="1" stop-color="#12281F" stop-opacity=".92"/></radialGradient></defs>
       <rect width="390" height="844" fill="url(#lamp)"/>
     </svg>
     <div class="glass rise">
@@ -114,17 +114,18 @@ function moderno(s) {
 }
 
 function foto(s) {
-  // Fotografias em ecrã inteiro, a passar devagar; o texto assenta num degradê escuro
+  // A fotografia numa moldura branca, pousada numa prateleira de carvalho; por baixo, a dedicatória
   return `<div class="sp sp-foto">
-    <div class="ph-stage" aria-hidden="true"></div>
-    <p class="ph-credit"></p>
-    ${prints().length ? `<div class="ph-prints" aria-hidden="true">${prints().map((p, i) => `<span style="--r:${[-4, 3, -2, 4, -3][i % 5]}deg;background-image:url('${esc(p.src)}')"></span>`).join('')}</div>` : ''}
+    <h1>Ex libris ${esc(s.name)}</h1>
+    <div class="ph-wall">
+      <div class="ph-stage" aria-hidden="true"></div>
+      <div class="ledge" aria-hidden="true"></div>
+      <p class="ph-credit"></p>
+    </div>
     <div class="ph-text rise">
-      <p class="ex">Ex libris</p>
-      <h1>${esc(s.name)}</h1>
       <p class="ded">${esc(s.dedication)}</p>
-      <p class="from">Bom Natal! · ${esc(s.from)}</p>
-      <button class="btn gold" data-enter>Entrar na biblioteca ${icon('move', 18)}</button>
+      <p class="from">Bom Natal! ${esc(s.from)}</p>
+      <button class="btn block" data-enter>Entrar na biblioteca</button>
     </div>
   </div>`;
 }
@@ -144,21 +145,14 @@ async function startPhotos(el) {
   const show = () => {
     const p = photos[i % photos.length];
     const layer = document.createElement('div');
-    layer.className = p.small ? 'ph ph-small' : 'ph';
-    if (p.small) {
-      // Fotografia pequena: não esticar (ficava desfocada); fundo esbatido da própria foto e a foto nítida ao centro, como uma prova
-      layer.innerHTML = `<div class="ph-blur" style="background-image:url('${p.src}')"></div><img src="${p.src}" alt="">`;
-    } else {
-      layer.style.backgroundImage = `url("${p.src}")`;
-      if (p.size) layer.style.backgroundSize = p.size;
-      if (p.pos) layer.style.backgroundPosition = p.pos;
-    }
-    el.querySelector('.ph-prints')?.classList.toggle('off', !!p.small);
+    layer.className = 'ph';
+    layer.innerHTML = `<img src="${esc(p.src)}" alt="">`;
     stage.appendChild(layer);
     requestAnimationFrame(() => layer.classList.add('on'));
     const old = [...stage.children].slice(0, -1);
+    old.forEach((o) => o.classList.add('off'));
     setTimeout(() => old.forEach((o) => o.remove()), 1600);
-    credit.textContent = p.credit ? `Fotografia de ${p.credit}${p.caption ? ` · ${p.caption}` : ''}` : '';
+    credit.textContent = p.credit ? `${p.caption ? `${p.caption}, fotografia` : 'Fotografia'} de ${p.credit}` : '';
     i += 1;
   };
   show();

@@ -5,6 +5,7 @@ import { hasAI, suggest } from '../ai.js';
 import { allThemes } from '../enrich.js';
 import { orderSheet } from './orders.js';
 import { topAuthors, profile, loadNovelties, cachedNovelties } from '../novelties.js';
+import { ledge } from '../look.js';
 import { novStrip, bindNov } from './novstrip.js';
 
 let theme = null;
@@ -65,9 +66,9 @@ export function renderDiscover(el) {
     </div>
     ${lib.length < 5 ? `<div class="card empty"><p class="hint">Quantos mais livros estiverem na biblioteca, melhores as sugestões. Adiciona umas prateleiras primeiro.</p><a class="btn" href="#/adicionar">Adicionar livros</a></div>` : ''}
     ${!hasAI() ? `<div class="notice">${icon('spark', 18)}<span>Estas sugestões vêm dos autores e temas que já tens. Com a IA ligada, ficam pensadas à medida e explicam porquê. <a href="#/definicoes" style="font-weight:700">Ligar</a></span></div>` : ''}
-    ${lib.length ? `<section class="nov-hero" id="nov">
-      <div class="section-h"><div><p class="eyebrow" style="color:#F2C46B">Acabados de sair</p><h2 style="margin-top:2px">Novidades para ti</h2></div></div>
-      <div id="nov-list" style="margin-top:14px"><div class="nov-skel"><i></i><i></i><i></i><i></i></div><p class="xs" style="color:#B9BFD0;margin:10px 0 12px">À procura do que saiu dos teus autores e temas…</p></div>
+    ${lib.length ? `<section class="fam" id="nov">
+      <div class="section-h"><h2>Acabados de sair</h2></div>
+      <div id="nov-list"><div class="nov-skel"><i></i><i></i><i></i><i></i></div><p class="small muted" style="margin:10px 0 0">À procura do que saiu dos teus autores e temas…</p></div>
     </section>` : ''}
     <div class="section-h" style="margin-top:6px"><h2>Sugestões para ti</h2></div>
     ${themes.length ? `<div class="chips" role="group" aria-label="Temas">
@@ -86,7 +87,7 @@ export function renderDiscover(el) {
   if (novBox) {
     const drawNov = (list) => {
       if (!novBox.isConnected) return;
-      if (!list.length) { novBox.innerHTML = '<p class="small" style="color:#C9CEDC;padding-bottom:14px">Não consegui ver as novidades agora. Tenta mais logo, com rede.</p>'; return; }
+      if (!list.length) { novBox.innerHTML = '<p class="hint">Não consegui ver as novidades agora. Tenta mais logo, com rede.</p>'; return; }
       novBox.innerHTML = novStrip(list, { big: true });
       bindNov(novBox, list);
     };
@@ -100,26 +101,26 @@ export function renderDiscover(el) {
     if (!box.isConnected) return;
     box.innerHTML = `
       ${v.pick ? `
-      <div class="card dark" style="display:flex;flex-direction:column;gap:12px;margin-bottom:18px">
-        <p class="eyebrow" style="color:#F2C46B">Sugestão do dia</p>
-        <div class="suggest-card">
-          ${cover(v.pick, 72, 106)}
-          <div style="flex:1;display:flex;flex-direction:column;gap:4px">
-            <p style="font:600 19px/1.2 var(--serif)">${esc(v.pick.title)}</p>
-            <p class="small" style="color:#C9CEDC">${esc(authorLine(v.pick))}</p>
-            <p class="small" style="line-height:1.45;margin-top:4px">${esc(v.pick.why)}</p>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:22px">
+        <div><div class="today">
+          ${cover(v.pick, 138, 204)}
+          <div class="txt">
+            <p class="eyebrow">Sugestão do dia</p>
+            <h2 class="${v.pick.title.length > 32 ? 'long' : ''}">${esc(v.pick.title)}</h2>
+            <p class="muted">${esc(authorLine(v.pick))}</p>
           </div>
-        </div>
+        </div>${ledge}</div>
+        <p style="font-size:17px;line-height:1.45">${esc(v.pick.why)}</p>
         <div class="row">${actions(v.pick, 'p')}</div>
       </div>` : ''}
       ${v.list.length ? `<div class="section-h" style="margin-bottom:10px"><h2>${theme ? esc(theme) : 'Mais sugestões'}</h2></div>
       <div class="card flush">${v.list.map((b, i) => `
         <div class="book-row" style="align-items:flex-start">
-          ${cover(b, 44, 64)}
+          ${cover(b, 74, 108)}
           <div class="grow">
             <span class="t">${esc(b.title)}</span>
             <span class="m">${esc(authorLine(b))}</span>
-            <span class="small muted" style="white-space:normal">${esc(b.why || '')}</span>
+            <span style="font-size:15.5px;line-height:1.4">${esc(b.why || '')}</span>
             <div style="display:flex;gap:6px;margin-top:6px">${actions(b, i, true)}</div>
           </div>
         </div>`).join('')}</div>` : '<div class="card"><p class="hint">Sem sugestões para já. Experimenta outro tema.</p></div>'}
@@ -145,5 +146,5 @@ function actions(b, k, small = false) {
   const cls = small ? 'pill' : 'btn light';
   const want = wishlist().some((w) => sameBook(w, b));
   return `<button class="${cls}" data-want="${k}" style="${small ? '' : 'flex:1;min-height:42px'}">${want ? '♥ Na lista' : 'Quero ler'}</button>
-    <button class="${small ? 'pill' : 'btn gold'}" data-order="${k}" style="${small ? '' : 'flex:1;min-height:42px'}">Encomendar</button>`;
+    <button class="${small ? 'pill on' : 'btn gold'}" data-order="${k}" style="${small ? '' : 'flex:1;min-height:42px'}">Encomendar</button>`;
 }

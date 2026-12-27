@@ -8,12 +8,12 @@ import { orderSheet } from './orders.js';
 export function novStrip(list, { big = false } = {}) {
   const w = big ? 128 : 104;
   const h = Math.round(w * 1.5);
-  return `<div class="nov-strip" role="list">${list.map((b, i) => `
+  return `<div class="nov-wrap" style="--h:${h}px"><div class="ledge" aria-hidden="true"></div><div class="nov-strip" role="list">${list.map((b, i) => `
     <button class="nov" data-nov="${i}" role="listitem" style="width:${w}px">
       <span class="nov-cover">${cover(b, w, h)}<em class="nov-badge">${esc(releaseLabel(b).replace(/^Saiu em |^Sai em /, ''))}</em></span>
       <span class="t">${esc(b.title)}</span>
       <span class="m">${esc(authorLine(b))}</span>
-    </button>`).join('')}</div>`;
+    </button>`).join('')}</div></div>`;
 }
 
 export async function wantBook(b) {

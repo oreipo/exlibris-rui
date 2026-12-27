@@ -1,5 +1,5 @@
 // Pequenos utilitários de interface.
-import { spineColor } from './books.js';
+import { spineColor, inkOn } from './books.js';
 import { getHouse } from './db.js';
 
 export function esc(s) {
@@ -16,12 +16,15 @@ const P = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
   note: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
-  shelves: '<path d="M4 3v18M20 3v18M4 9h16M4 15h16M4 21h16"/><path d="M7 9V5M10 9V6M15 15v-4M17 15v-3"/>',
+  books: '<path d="M5 4h5v16H5zM10 4h4v16h-4zM15 5l4-1 3 15-4 1z"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  lend: '<path d="M4 12h12M12 7l5 5-5 5M20 4v16"/>',
+  shelves: '<path d="M4 3v18M20 3v18M4 9h16M4 15h16M4 21h16M8 9V5M11 9V4M14 15v-4M17 15v-4"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
-  quote: '<path d="M7 17c-2 0-3-1.5-3-3.5C4 10 6 7 9 6l.6 1.2C8 8.2 7.2 9.6 7.2 11H9v6zM16 17c-2 0-3-1.5-3-3.5 0-3.5 2-6.5 5-7.5l.6 1.2c-1.6 1-2.4 2.4-2.4 3.8H18v6z"/>',
+  quote: '<path d="M10 7H5v6h5zM10 13c0 3-2 4-4 4M20 7h-5v6h5zM20 13c0 3-2 4-4 4"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   dots: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
@@ -45,15 +48,22 @@ export function icon(name, size = 22, extra = '') {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${P[name] || ''}</svg>`;
 }
 
+/** Capa: a verdadeira, se houver; senão uma desenhada, com o título em cima e o autor na faixa de baixo. w = 0: ocupa a largura toda. */
 export function cover(book, w = 44, h = 64) {
-  const bg = book.color || spineColor(book.title);
+  const title = book.title || '', bg = spineColor(title), ink = inkOn(bg);
   const img = book.cover ? `<img src="${esc(book.cover)}" alt="" loading="lazy" onerror="this.parentElement.classList.remove('has-img');this.remove()">` : '';
-  return `<div class="cover ${book.cover ? 'has-img' : ''}" style="width:${w}px;height:${h}px;background-color:${bg}">${img}<span>${esc(book.title)}</span></div>`;
+  // Tamanho da letra (em % da largura): a palavra mais comprida tem de caber inteira
+  const longest = Math.max(4, ...title.split(/\s+/).map((x) => x.length));
+  const fs = Math.min(14.5, 130 / longest, title.length > 60 ? 8.5 : title.length > 34 ? 10.5 : 14.5).toFixed(1);
+  const size = w ? `width:${w}px;height:${h}px;` : '';
+  return `<div class="cover ${book.cover ? 'has-img' : ''}" style="${size}background-color:${bg};color:${ink};--fs:${fs};--band:${ink === '#24160E' ? 'rgba(255,255,255,.24)' : 'rgba(0,0,0,.16)'}"><span class="ct">${esc(title)}</span><span class="ca">${esc((book.authors || [])[0] || '')}</span>${img}</div>`;
 }
 
 export function authorLine(book) { return (book.authors || []).join(', '); }
 
 // Estante em grelha de cubos (filas × colunas), como as do Rui
+/** Nome curto da estante: "Estante do corredor" → "Corredor". */
+export function caseShort(bc) { const n = (bc?.name || '').replace(/^Estante\s+(d[aoe]s?\s+)?/i, '') || bc?.name || ''; return n.charAt(0).toUpperCase() + n.slice(1); }
 export function isGrid(bc) { return (bc?.cols || 1) > 1; }
 /** Estantes com forma irregular: cubos que não existem (ex.: "4.1" = fila 4, cubo 1). */
 export function cubeExists(bc, r, c) {
@@ -62,9 +72,9 @@ export function cubeExists(bc, r, c) {
 }
 /** Estante feita de módulos lado a lado, cada um com as suas prateleiras corridas (e gavetas). */
 export function isModular(bc) { return Array.isArray(bc?.modules) && bc.modules.length > 0; }
-/** Nome do sítio dentro da estante: "Fila 3, cubo 5" ou "Módulo 2, prateleira 3". */
+/** Nome do sítio dentro da estante: "Fila 3, cubo 5" ou "Armário 2, prateleira 3". */
 export function cellName(bc, r, c, short = false) {
-  if (isModular(bc)) return short ? `Mód. ${c} · Prat. ${r}` : `Módulo ${c}, prateleira ${r}`;
+  if (isModular(bc)) return `Armário ${c}, prateleira ${r}`;
   return short ? `Fila ${r} · Cubo ${c}` : `Fila ${r}, cubo ${c}`;
 }
 /** "7, 4+6, 7" ⇄ módulos (o número depois do + são gavetas). */
@@ -84,7 +94,7 @@ export function locText(loc, { short = false } = {}) {
   if (!room) return 'Sem sítio definido';
   const bc = room.cases.find((c) => c.id === loc.case);
   const parts = [room.name];
-  if (bc) parts.push(bc.name);
+  if (bc) parts.push(short ? caseShort(bc) : bc.name);
   if (isGrid(bc) && loc.shelf) parts.push(cellName(bc, loc.shelf, loc.col || 1, short));
   else if (loc.shelf) parts.push(short ? `Prat. ${loc.shelf}` : `Prateleira ${loc.shelf}`);
   return parts.join(' › ') + (loc.section && !short ? ` · ${loc.section}` : '');

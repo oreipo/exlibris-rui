@@ -28,26 +28,26 @@ export function renderLists(el) {
     <div class="card flush">
       ${items.map(([id, label, ic, n, sub]) => `
         <a class="book-row" href="${id === 'encomendas' ? '#/encomendas' : `#/livros/${id}`}" style="padding:14px">
-          <div class="list-ico" style="${ic === 'star' ? 'color:#C98A1B' : ''}">${icon(ic, 20)}</div>
+          <div class="list-ico" style="${ic === 'star' ? 'color:#8A4B16' : ''}">${icon(ic, 20)}</div>
           <div class="grow"><span class="t">${label}</span>${sub ? `<span class="m">${sub}</span>` : ''}</div>
-          <span class="num" style="font:600 17px var(--serif);color:var(--muted)">${n}</span>${icon('next', 18, 'style="color:#B5B9C4"')}
+          <span class="num" style="font:400 17px var(--serif);color:var(--muted)">${n}</span>${icon('next', 18, 'style="color:#7C8F82"')}
         </a>`).join('')}
     </div>
     <a class="card idea-link" href="#/citacoes">
-      <div class="loc-ico" style="background:var(--cream);color:var(--gold-d, #C98A1B)">${icon('quote', 22)}</div>
-      <div style="flex:1"><p style="font:600 18px var(--serif)">Citações</p><p class="small muted">Todas as frases guardadas dos teus livros</p></div>${icon('next', 18)}
+      <div class="loc-ico" style="background:var(--cream);color:var(--gold-text)">${icon('quote', 22)}</div>
+      <div style="flex:1"><p style="font:400 18px var(--serif)">Citações</p><p class="small muted">Todas as frases guardadas dos teus livros</p></div>${icon('next', 18)}
     </a>
     <a class="card idea-link" href="#/temas">
       <div class="loc-ico" style="background:var(--fill);color:var(--ink)">${icon('list', 22)}</div>
-      <div style="flex:1"><p style="font:600 18px var(--serif)">Temas</p><p class="small muted">Todos os temas, por ordem alfabética</p></div>${icon('next', 18)}
+      <div style="flex:1"><p style="font:400 18px var(--serif)">Temas</p><p class="small muted">Todos os temas, por ordem alfabética</p></div>${icon('next', 18)}
     </a>
     <a class="card idea-link" href="#/levantamento">
       <div class="loc-ico" style="background:var(--ink);color:var(--gold)">${icon('camera', 22)}</div>
-      <div style="flex:1"><p style="font:600 18px var(--serif)">Levantamento dos livros</p><p class="small muted">Fotografar todas as estantes e arrumar por temas</p></div>${icon('next', 18)}
+      <div style="flex:1"><p style="font:400 18px var(--serif)">Levantamento dos livros</p><p class="small muted">Fotografar todas as estantes e arrumar por temas</p></div>${icon('next', 18)}
     </a>
     <a class="card idea-link" href="#/ideias">
       <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('spark', 22)}</div>
-      <div style="flex:1"><p style="font:600 18px var(--serif)">Ideias para a app</p><p class="small muted">Escreve o que gostavas de ver melhorado</p></div>${icon('next', 18)}
+      <div style="flex:1"><p style="font:400 18px var(--serif)">Ideias para a app</p><p class="small muted">Escreve o que gostavas de ver melhorado</p></div>${icon('next', 18)}
     </a>
     <div class="section-h"><h2>Guardar e partilhar</h2></div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
@@ -124,7 +124,7 @@ function renderSettingsInner(el) {
       <div class="field"><span class="lbl">Fotografias da abertura</span>
         <div class="ph-grid" id="ph-grid"></div>
         <label class="btn light block" style="cursor:pointer">${icon('photos', 18)} Escolher fotos do iPhone<input type="file" accept="image/*" multiple hidden id="ph-add"></label>
-        <p class="xs muted">Aparecem em ecrã inteiro na capa «Mariscadores», a passar devagar, com o nome do fotógrafo (${esc(DEFAULT_CREDIT)}). Ficam guardadas só neste aparelho.</p></div>
+        <p class="xs muted">Aparecem emolduradas na capa «Mariscadores», a passar devagar, com o nome do fotógrafo (${esc(DEFAULT_CREDIT)}). Ficam guardadas só neste aparelho.</p></div>
       <div class="row"><a class="btn light" href="#/abertura">Ver abertura</a><button class="btn" data-savep>Guardar</button></div>
     </div>
     ${hasDemo() ? `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:21px">Dados de exemplo</h2><button class="btn danger block" data-demo-clear>${icon('trash', 18)} Apagar dados de exemplo</button></div>` : ''}

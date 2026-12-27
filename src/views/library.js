@@ -8,6 +8,7 @@ import { excerpt } from '../notesquotes.js';
 import { todoCount, openTodo, maybeOpenTodo } from '../todo.js';
 import { themeKey, authorKey, noAuthor } from './themes.js';
 import { bookPeople } from '../authors.js';
+import { FAMILIES, familyOf, hash, standRow, ledge } from '../look.js';
 
 let filter = 'todos';
 let query = '';
@@ -59,7 +60,7 @@ export function bookRows(list, { empty = 'Nada por aqui.', notes = false } = {})
         <span class="t">${esc(b.title)}</span>
         <span class="m">${esc(authorLine(b) || 'Autor desconhecido')}</span>
         ${b.check && b.checkNote && notes ? `<span class="m note">${esc(b.checkNote)}</span>` : ''}
-        <span class="m">${b.loan?.to ? `Emprestado a ${esc(b.loan.to)}` : esc(locText(b.loc, { short: true }))}</span>
+        <span class="m" style="white-space:normal">${b.loan?.to ? `Emprestado a ${esc(b.loan.to)}` : esc(locText(b.loc, { short: true }))}</span>
       </div>
       ${b.status === 'aler' ? '<span class="badge">A ler</span>' : b.status === 'lido' ? '<span class="badge green">Lido</span>' : ''}
     </a>`).join('');
@@ -72,91 +73,102 @@ export function bookTiles(list, { empty = 'Nada por aqui.' } = {}) {
   const max = 240;
   return `<div class="grid">${list.slice(0, max).map((b) => `
     <a class="tile" href="#/livro/${b.id}">
-      <div style="position:relative">${cover(b, 0, 0).replace('style="width:0px;height:0px;', 'style="')}
+      <div style="position:relative">${cover(b, 0, 0)}
         ${b.status === 'aler' ? '<span class="badge flag">A ler</span>' : b.loan?.to ? '<span class="badge flag">Emprestado</span>' : ''}</div>
       <span class="t">${esc(b.title)}</span>
       <span class="m">${esc((b.authors || [])[0] || '')}</span>
     </a>`).join('')}</div>${list.length > max ? `<p class="hint" style="text-align:center;margin-top:14px">E mais ${list.length - max}. Usa a pesquisa para encontrar.</p>` : ''}`;
 }
 
+/** O livro de hoje: o que está a ler ou, se não houver, um da biblioteca, diferente todos os dias. */
+function bookOfDay(books) {
+  const reading = books.filter((b) => b.status === 'aler').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  if (reading) return { book: reading, reading: true };
+  const good = books.filter((b) => b.summary && b.authors?.length && !b.check && !b.unknown);
+  const pool = good.filter((b) => b.cover).length >= 30 ? good.filter((b) => b.cover) : good.length ? good : books;
+  // A ordem depende do dia e do livro, não da lista: juntar livros a meio do dia não troca a escolha
+  const day = new Date().toLocaleDateString('en-CA');
+  let best = null, score = -1;
+  for (const b of pool) { const h = hash(`${b.id}${day}`) % 1000003; if (h > score) { score = h; best = b; } }
+  return { book: best, reading: false };
+}
+
+function todayHtml(books) {
+  const { book: b, reading } = bookOfDay(books);
+  if (!b) return '';
+  const pct = reading && b.pages ? Math.min(100, Math.round(((b.page || 0) / b.pages) * 100)) : null;
+  const say = (b.summary || '').split(/\n/)[0];
+  return `<section>
+    <div class="today">
+      <a href="#/livro/${b.id}" aria-label="${esc(b.title)}">${cover(b, 150, 222)}</a>
+      <div class="txt">
+        <p class="eyebrow">${reading ? 'A ler agora' : 'O livro de hoje'}</p>
+        <h2 class="${b.title.length > 32 ? 'long' : ''}">${esc(b.title)}</h2>
+        ${pct !== null ? `<p class="say num">Página ${b.page || 0} de ${b.pages}</p><div class="progress" style="width:100%"><i style="width:${pct}%"></i></div>`
+          : b.title.length > 60 ? '' : say ? `<p class="say">${esc(say)}</p>` : `<p class="say">${esc(authorLine(b))}</p>`}
+        <a class="btn" style="margin-top:6px" href="#/livro/${b.id}">Abrir</a>
+      </div>
+    </div>${ledge}</section>`;
+}
+
+/** Prateleiras por família, com as capas de frente. As capas mudam de dia para dia. */
+function familyRows(books) {
+  const by = new Map();
+  for (const b of books) { const f = familyOf(b); if (!f) continue; if (!by.has(f)) by.set(f, []); by.get(f).push(b); }
+  const day = new Date().toLocaleDateString('en-CA');
+  return FAMILIES.filter(([id]) => (by.get(id) || []).length >= 3).map(([id, name]) => {
+    const list = by.get(id);
+    const show = list.map((b) => [b, (b.cover ? 0 : 2e6) + (b.unknown ? 4e6 : 0) + (hash(`${day}${b.id}`) % 1000003)]).sort((x, y) => x[1] - y[1]).slice(0, 10).map((x) => x[0]);
+    return `<section class="fam"><a class="fam-h" href="#/livros/familia/${id}"><h2>${name}</h2><b aria-label="${list.length} livros, ver todos">${list.length}</b></a>${standRow(show)}</section>`;
+  });
+}
+
 export function renderLibrary(el) {
   const s = getSettings();
   const books = library();
   const total = books.length;
-  const read = books.filter((b) => b.status === 'lido').length;
   const loans = books.filter((b) => b.loan?.to).length;
-  const reading = books.filter((b) => b.status === 'aler').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+  const rows = familyRows(books);
 
   el.className = 'screen';
   el.innerHTML = `
-    <div class="topbar">
-      <div><p class="eyebrow">${greeting()}, ${esc(s.name)}</p><h1 class="title-xl" style="margin-top:4px">A tua biblioteca</h1></div>
+    <div class="topbar" style="gap:6px">
+      <div style="flex:1"><p class="muted">${total ? `${total.toLocaleString('pt-PT')} livros` : 'A tua biblioteca'}</p><h1 class="hello">${greeting()}, ${esc(s.name)}</h1></div>
+      ${total ? `<a href="#/procurar" class="icon-btn" aria-label="Procurar um livro">${icon('search', 23)}</a>` : ''}
       <a href="#/listas" class="icon-btn dark" aria-label="Listas e definições">${esc((s.name || 'R')[0])}</a>
     </div>
-    <figure class="quote" id="quote"></figure>
-    <label class="search">
-      ${icon('search', 20)}
-      <span class="sr-only">Pesquisar</span>
-      <input id="q" type="search" placeholder="Título, autor, tema ou local…" value="${esc(query)}" autocomplete="off">
-    </label>
-    ${total ? `<div class="explore-row">
-      <a class="explore-btn" href="#/explorar/temas">${icon('compass', 20)}<span>Por tema</span></a>
-      <a class="explore-btn" href="#/explorar/autores">${icon('pen', 20)}<span>Por autor</span></a>
-    </div>` : ''}
-    ${reading ? `
-    <a class="reading" href="#/livro/${reading.id}">
-      ${reading.cover ? `<div class="bg" style="background-image:url('${esc(reading.cover)}')"></div>` : `<div class="bg" style="background:${reading.color || '#8C2F2B'}"></div>`}
-      ${cover(reading, 76, 114)}
-      <div style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0">
-        <p class="eyebrow">A ler agora</p>
-        <p class="title">${esc(reading.title)}</p>
-        <p class="sub">${esc(authorLine(reading))}</p>
-        ${reading.pages ? `<div style="margin-top:auto" class="progress"><i style="width:${Math.min(100, Math.round(((reading.page || 0) / reading.pages) * 100))}%"></i></div>
-        <p class="sub num" style="font-size:12px">Página ${reading.page || 0} de ${reading.pages} · ${Math.min(100, Math.round(((reading.page || 0) / reading.pages) * 100))}%</p>` : ''}
-      </div>
-    </a>` : ''}
-    ${total ? `
-    <div class="stats">
-      <a class="stat" href="#/livros/todos"><b>${total.toLocaleString('pt-PT')}</b><span>livros</span></a>
-      <a class="stat" href="#/citacoes"><b>${quoteCount().toLocaleString('pt-PT')}</b><span>citações</span></a>
-      <a class="stat" href="#/livros/emprestados"><b>${loans}</b><span>emprestados</span></a>
-    </div>` : ''}
-    ${orders().length ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none">
-      <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('gift')}</div>
-      <div style="flex:1"><p style="font-weight:600">${orders().length} ${orders().length === 1 ? 'encomenda' : 'encomendas'} a caminho</p><p class="xs muted">${esc(orders().map((b) => b.title).slice(0, 2).join(' · '))}</p></div>${icon('next', 18)}</a>` : ''}
+    ${total ? todayHtml(books) : ''}
     ${(() => { const n = todoCount(); return n ? `<button class="card todo-card" data-todo>
-      <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('check')}</div>
-      <div style="flex:1;text-align:left"><p style="font-weight:600">${n === 1 ? 'Há 1 livro para confirmar' : `Há ${n.toLocaleString('pt-PT')} livros para confirmar`}</p><p class="xs muted">Um de cada vez: toca para continuar</p></div>${icon('next', 18)}</button>` : ''; })()}
-    ${getSettings().aiError && Date.now() - getSettings().aiError.at < 864e5 ? `<a class="card" href="#/definicoes" style="display:block;text-decoration:none;border:1px solid #E8B4AE;background:#FFF4F2"><p class="small" style="font-weight:600;color:#B3261E">Os resumos não estão a ser feitos</p><p class="xs muted">${esc(getSettings().aiError.msg)} Toca para ver nas Definições.</p></a>` : ''}
-    ${total >= 3 ? `<section id="lib-nov" hidden>
-      <div class="section-h" style="margin-bottom:10px"><div><p class="eyebrow">Acabados de sair</p><h2 style="margin-top:2px">Novidades para ti</h2></div><a class="link" href="#/descobrir">Ver tudo</a></div>
+      <div class="loc-ico">${icon('check')}</div>
+      <div style="flex:1;text-align:left"><p style="font-weight:600">${n === 1 ? 'Há 1 livro para confirmar' : `Há ${n.toLocaleString('pt-PT')} livros para confirmar`}</p><p class="small muted">Um de cada vez: toca para continuar</p></div>${icon('next', 18)}</button>` : ''; })()}
+    ${orders().length ? `<a class="card row-link" href="#/encomendas">
+      <div class="loc-ico">${icon('gift')}</div>
+      <div style="flex:1"><p style="font-weight:600">${orders().length} ${orders().length === 1 ? 'encomenda' : 'encomendas'} a caminho</p><p class="small muted">${esc(orders().map((b) => b.title).slice(0, 2).join(', '))}</p></div>${icon('next', 18)}</a>` : ''}
+    ${getSettings().aiError && Date.now() - getSettings().aiError.at < 864e5 ? `<a class="card" href="#/definicoes" style="display:block;text-decoration:none;border:1px solid #E8B4AE;background:#FFF4F2"><p style="font-weight:600;color:#9B302B">Os resumos não estão a ser feitos</p><p class="small muted">${esc(getSettings().aiError.msg)} Toca para ver nas Definições.</p></a>` : ''}
+    ${rows.shift() || ''}
+    <figure class="quote card" id="quote"></figure>
+    ${rows.shift() || ''}
+    ${total >= 3 ? `<section id="lib-nov" class="fam" hidden>
+      <a class="fam-h" href="#/descobrir"><h2>Acabados de sair</h2><b>Ver todos</b></a>
       <div id="lib-nov-list"></div>
     </section>` : ''}
+    ${rows.join('')}
     ${total ? `
-    <div class="chips" role="group" aria-label="Filtros">
-      ${FILTERS.map(([id, l]) => `<button class="pill ${filter === id ? 'on' : ''}" data-f="${id}">${l}</button>`).join('')}
+    <div class="section-h" style="margin-bottom:-8px"><h2>Procurar de outra forma</h2></div>
+    <div class="explore-row">
+      <a class="explore-btn" href="#/explorar/temas">${icon('compass', 20)}<span>Por tema</span></a>
+      <a class="explore-btn" href="#/explorar/autores">${icon('pen', 20)}<span>Por autor</span></a>
     </div>
-    <div class="section-h">
-      <h2 id="count"></h2>
-      <div style="display:flex;align-items:center;gap:8px">
-      <label class="small muted" style="display:flex;align-items:center;gap:4px"><span class="sr-only">Ordenar</span>
-        <select id="sort" style="border:0;background:none;font-weight:600;color:var(--ink);font-size:13.5px">
-          <option value="recentes" ${sort === 'recentes' ? 'selected' : ''}>Recentes</option>
-          <option value="titulo" ${sort === 'titulo' ? 'selected' : ''}>Título</option>
-          <option value="autor" ${sort === 'autor' ? 'selected' : ''}>Autor</option>
-        </select>
-      </label>
-      <div class="view-toggle" role="group" aria-label="Vista">
-        <button data-v="grelha" class="${view === 'grelha' ? 'on' : ''}" aria-label="Capas">${icon('photos', 16)}</button>
-        <button data-v="lista" class="${view === 'lista' ? 'on' : ''}" aria-label="Lista">${icon('list', 16)}</button>
-      </div></div>
-    </div>
-    <div id="results"></div>` : `
+    <div class="stats">
+      <a class="stat" href="#/procurar"><b>${total.toLocaleString('pt-PT')}</b><span>livros</span></a>
+      <a class="stat" href="#/citacoes"><b>${quoteCount().toLocaleString('pt-PT')}</b><span>citações</span></a>
+      <a class="stat" href="#/livros/emprestados"><b>${loans}</b><span>emprestados</span></a>
+    </div>` : `
     <div class="card empty">
-      ${icon('book', 40, 'style="color:#C98A1B"')}
+      ${icon('books', 40, 'style="color:var(--gold-text)"')}
       <h2>Ainda não há livros</h2>
-      <p class="hint">Começa por uma prateleira: tira uma foto às lombadas, ou lê o código de barras de um livro.</p>
-      <a class="btn" href="#/novo">${icon('camera', 20)} Adicionar livros</a>
+      <p class="hint">Começa por um livro: tira uma foto à capa ou escreve o título.</p>
+      <a class="btn" href="#/novo">${icon('plus', 20)} Juntar um livro</a>
     </div>`}
   `;
 
@@ -167,7 +179,7 @@ export function renderLibrary(el) {
       <figcaption>${q.bookId ? `<a href="#/livro/${q.bookId}">` : '<span>'}${esc(q.author)}${q.title ? `, <i>${esc(q.title)}</i>` : ''}${q.bookId ? '</a>' : '</span>'}
       <button class="link" data-nq aria-label="Outra citação">Outra</button></figcaption>`;
     qEl.querySelector('[data-nq]').onclick = () => drawQuote(nextQuote());
-    qEl.querySelector('[data-full]')?.addEventListener('click', () => sheet(`<figure class="quote" style="padding:8px 4px 0 30px"><blockquote style="font-size:17px">${quoteHtml(q.text)}</blockquote><figcaption><span>${esc(q.author)}${q.title ? `, <i>${esc(q.title)}</i>` : ''}${q.page ? ` · p. ${esc(q.page)}` : ''}</span></figcaption></figure>`));
+    qEl.querySelector('[data-full]')?.addEventListener('click', () => sheet(`<figure class="quote" style="padding:8px 4px 0 34px"><blockquote style="font-size:17px">${quoteHtml(q.text)}</blockquote><figcaption><span>${esc(q.author)}${q.title ? `, <i>${esc(q.title)}</i>` : ''}${q.page ? ` · p. ${esc(q.page)}` : ''}</span></figcaption></figure>`));
   };
   drawQuote(quoteForSession());
   const novSec = el.querySelector('#lib-nov');
@@ -182,6 +194,43 @@ export function renderLibrary(el) {
     const c = cachedNovelties();
     if (c) drawNov(c); else loadNovelties().then(drawNov).catch(() => {});
   }
+  el.querySelector('[data-todo]')?.addEventListener('click', () => openTodo());
+  maybeOpenTodo();
+}
+
+/** Procurar: a caixa de pesquisa com todos os livros, filtros e ordem. */
+export function renderSearch(el) {
+  const books = library();
+  el.className = 'screen';
+  el.innerHTML = `
+    <div class="topbar" style="justify-content:flex-start;gap:14px">
+      <button class="icon-btn" aria-label="Voltar" onclick="history.back()">${icon('back')}</button>
+      <h1 class="title-l">Procurar</h1>
+    </div>
+    <label class="search">
+      ${icon('search', 22)}
+      <span class="sr-only">Procurar</span>
+      <input id="q" type="search" placeholder="Título, autor, tema ou local" value="${esc(query)}" autocomplete="off">
+    </label>
+    <div class="chips" role="group" aria-label="Filtros">
+      ${FILTERS.map(([id, l]) => `<button class="pill ${filter === id ? 'on' : ''}" data-f="${id}">${l}</button>`).join('')}
+    </div>
+    <div class="section-h" style="align-items:center">
+      <h2 id="count"></h2>
+      <div style="display:flex;align-items:center;gap:8px">
+      <label style="display:flex;align-items:center"><span class="sr-only">Ordenar</span>
+        <select id="sort" style="border:0;background:none;font-weight:600;color:var(--ink);font-size:16px;min-height:44px">
+          <option value="recentes" ${sort === 'recentes' ? 'selected' : ''}>Recentes</option>
+          <option value="titulo" ${sort === 'titulo' ? 'selected' : ''}>Título</option>
+          <option value="autor" ${sort === 'autor' ? 'selected' : ''}>Autor</option>
+        </select>
+      </label>
+      <div class="view-toggle" role="group" aria-label="Vista">
+        <button data-v="grelha" class="${view === 'grelha' ? 'on' : ''}" aria-label="Capas">${icon('photos', 18)}</button>
+        <button data-v="lista" class="${view === 'lista' ? 'on' : ''}" aria-label="Lista">${icon('list', 18)}</button>
+      </div></div>
+    </div>
+    <div id="results"></div>`;
   const results = el.querySelector('#results');
   const count = el.querySelector('#count');
   const draw = () => {
@@ -205,8 +254,7 @@ export function renderLibrary(el) {
     draw();
   }));
   el.querySelector('#sort')?.addEventListener('change', (e) => { sort = e.target.value; draw(); });
-  el.querySelector('[data-todo]')?.addEventListener('click', () => openTodo());
-  maybeOpenTodo();
+  if (!query) el.querySelector('#q').focus({ preventScroll: true });
 }
 
 const LIST_TITLES = {
@@ -224,6 +272,9 @@ export function renderBookList(el, kind, arg) {
     const k = authorKey(arg);
     list = library().filter((b) => [...(b.authors || []), ...bookPeople(b)].some((x) => authorKey(x) === k));
     title = arg; sub = 'Autor';
+  } else if (kind === 'familia') {
+    list = library().filter((b) => familyOf(b) === arg);
+    title = FAMILIES.find((f) => f[0] === arg)?.[1] || 'Livros';
   } else if (kind === 'palavra') {
     list = library().filter((b) => (b.keywords || []).includes(arg));
     title = arg; sub = 'Palavra-chave';

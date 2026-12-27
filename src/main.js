@@ -1,9 +1,9 @@
 import './style.css';
 import { loadAll, loadMeta, onChange, getSettings, getHouse } from './db.js';
 import { icon } from './ui.js';
-import { renderLibrary, renderBookList } from './views/library.js';
+import { renderLibrary, renderBookList, renderSearch } from './views/library.js';
 import { renderBook } from './views/book.js';
-import { renderShelves } from './views/shelves.js';
+import { renderShelves, renderShelf } from './views/shelves.js';
 import { renderAdd, renderReview, leaveAdd } from './views/add.js';
 import { renderDiscover } from './views/discover.js';
 import { renderOrders } from './views/orders.js';
@@ -35,8 +35,10 @@ const routes = [
   [/^\/?$/, renderLibrary, 'biblioteca'],
   [/^\/biblioteca$/, renderLibrary, 'biblioteca'],
   [/^\/livros\/(\w+)(?:\/(.+))?$/, renderBookList, 'biblioteca'],
-  [/^\/livro\/([\w-]+)$/, renderBook, null],
+  [/^\/livro\/([\w-]+)$/, renderBook, 'biblioteca'],
   [/^\/estantes(?:\/(.+))?$/, renderShelves, 'estantes'],
+  [/^\/prateleira\/([^/]+)\/(\d+)\/(\d+)(?:\/(.+))?$/, renderShelf, 'estantes'],
+  [/^\/procurar$/, renderSearch, 'biblioteca'],
   [/^\/adicionar$/, renderAdd, null],
   [/^\/novo$/, renderNewBook, null],
   [/^\/rever$/, renderReview, null],
@@ -57,13 +59,15 @@ const routes = [
 ];
 
 let current = null;
+const trail = []; // ecrãs por onde se passou, com a altura a que se estava: ao voltar, fica-se no mesmo sítio
+try { history.scrollRestoration = 'manual'; } catch { /* */ }
 
 function tabbar(active) {
-  const t = (id, label, ic) => `<a href="#/${id}" class="tab ${active === id ? 'on' : ''}" ${active === id ? 'aria-current="page"' : ''}>${icon(ic, 24)}<span>${label}</span></a>`;
+  const t = (id, label, ic) => `<a href="#/${id}" class="tab ${active === id ? 'on' : ''}" ${active === id ? 'aria-current="page"' : ''}>${icon(ic, 25)}<span>${label}</span></a>`;
   return `<nav class="tabbar" aria-label="Separadores">
-    ${t('biblioteca', 'Biblioteca', 'book')}
+    ${t('biblioteca', 'Biblioteca', 'books')}
     ${t('estantes', 'Estantes', 'shelves')}
-    <a href="#/novo" class="tab cam" aria-label="Livro novo"><span class="cam-btn">${icon('camera', 26)}</span></a>
+    <a href="#/novo" class="tab cam" aria-label="Livro novo"><span class="cam-btn">${icon('plus', 30)}</span></a>
     ${t('descobrir', 'Descobrir', 'compass')}
     ${t('citacoes', 'Citações', 'quote')}
   </nav>`;
@@ -79,7 +83,13 @@ export function route() {
     if (m) {
       const same = current?.path === path;
       current = { path, view, tab, params: m.slice(1) };
-      const scroll = same ? window.scrollY : 0;
+      let scroll = 0;
+      if (same) scroll = window.scrollY;
+      else {
+        if (trail.length) trail[trail.length - 1].y = window.scrollY;
+        const back = trail[trail.length - 2];
+        if (back?.path === path) { trail.pop(); scroll = back.y; } else { trail.push({ path, y: 0 }); if (trail.length > 40) trail.shift(); }
+      }
       app.innerHTML = '';
       const screen = document.createElement('div');
       if (same) screen.dataset.refresh = '1'; // redesenho do mesmo ecrã: sem animação de entrada

@@ -102,7 +102,7 @@ function draw(el) {
         <p class="xs muted">Nesta sessão: ${stats.found} livros novos${stats.repeated ? `, ${stats.repeated} repetidos ignorados` : ''}${stats.failed ? `, ${stats.failed} fotos sem leitura` : ''}</p></div>
       </div>
       ${stats.last.length ? `<p class="xs muted" style="margin-top:8px">Últimos: ${stats.last.map(esc).join(' · ')}</p>` : ''}
-      ${n && !navigator.onLine ? '<p class="xs" style="color:#8A5A0B;margin-top:6px">Sem rede: as fotos ficam guardadas e são lidas quando houver.</p>' : ''}`;
+      ${n && !navigator.onLine ? '<p class="xs" style="color:#8A4B16;margin-top:6px">Sem rede: as fotos ficam guardadas e são lidas quando houver.</p>' : ''}`;
   };
   off?.();
   off = onSurvey(paint);
