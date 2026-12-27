@@ -7,6 +7,7 @@ import { esc, icon, cover, authorLine, locText, greeting, norm, statusLabel, quo
 import { excerpt } from '../notesquotes.js';
 import { todoCount, openTodo, maybeOpenTodo } from '../todo.js';
 import { themeKey, authorKey, noAuthor } from './themes.js';
+import { bookPeople } from '../authors.js';
 
 let filter = 'todos';
 let query = '';
@@ -221,7 +222,7 @@ export function renderBookList(el, kind, arg) {
     title = arg; sub = 'Tema';
   } else if (kind === 'autor') {
     const k = authorKey(arg);
-    list = library().filter((b) => (b.authors || []).some((x) => authorKey(x) === k));
+    list = library().filter((b) => [...(b.authors || []), ...bookPeople(b)].some((x) => authorKey(x) === k));
     title = arg; sub = 'Autor';
   } else if (kind === 'palavra') {
     list = library().filter((b) => (b.keywords || []).includes(arg));

@@ -2,6 +2,7 @@ import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettin
 import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt, isModular, cellName, quoteHtml, autogrow } from '../ui.js';
 import { caseSheet } from './shelves.js';
 import { spineColor, coverCandidates, sameBook } from '../books.js';
+import { bookPeople } from '../authors.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
 import { fillDetails, noDetails } from '../survey.js';
 import { hasAI, readQuotePhoto, fileToJpegB64 } from '../ai.js';
@@ -40,7 +41,7 @@ export function renderBook(el, id) {
       ${b.wish ? '<p class="eyebrow">Lista de desejos</p>' : ''}
       <h1>${esc(b.title)}</h1>
       ${b.subtitle ? `<p class="small muted">${esc(b.subtitle)}</p>` : ''}
-      <p class="by">${(b.authors || []).map((a) => `<a href="#/livros/autor/${encodeURIComponent(a)}" style="text-decoration:none">${esc(a)}</a>`).join(', ') || '<span class="muted">Autor desconhecido</span>'}</p>
+      <p class="by">${bookPeople(b).map((a) => `<a href="#/livros/autor/${encodeURIComponent(a)}" style="text-decoration:none">${esc(a)}</a>`).reduce((s, x, i, arr) => s + (i === 0 ? '' : i === arr.length - 1 ? ' e ' : ', ') + x, '') || '<span class="muted">Autor desconhecido</span>'}</p>
       ${b.authorFound && b.authors?.length && !b.check ? '<p class="xs muted">O autor não está na lombada: foi encontrado por pesquisa.</p>' : ''}
       ${meta ? `<div class="meta-row">${[b.genre, b.year, b.pages && `${b.pages} págs.`, b.publisher].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
     </div>

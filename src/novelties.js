@@ -1,3 +1,4 @@
+import { bookPeople } from './authors.js';
 // Novidades: livros acabados de sair, escolhidos a partir do que o Rui já tem e leu.
 import { library, allBooks, saveSettings } from './db.js';
 import { searchGoogle, sameBook } from './books.js';
@@ -10,7 +11,7 @@ export function topAuthors(n = 8, weighted = false) {
   const m = new Map();
   for (const b of library()) {
     const w = weighted ? 1 + (b.status === 'lido' ? 1 : 0) + (b.fav ? 2 : 0) : 1;
-    for (const a of b.authors || []) m.set(a, (m.get(a) || 0) + w);
+    for (const a of bookPeople(b)) m.set(a, (m.get(a) || 0) + w);
   }
   return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
 }

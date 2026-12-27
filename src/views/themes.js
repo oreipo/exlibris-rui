@@ -3,6 +3,7 @@
 // aparecem juntos, com a forma mais usada.
 import { library } from '../db.js';
 import { esc, icon, norm, byPt } from '../ui.js';
+import { bookPeople } from '../authors.js';
 
 export const themeKey = (t) => norm(t).replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().replace(/s$/, '');
 export const authorKey = (a) => norm(a).replace(/\((coord|org|dir|ed|trad)[^)]*\)/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -25,8 +26,8 @@ function group(books, pick, keyOf) {
 }
 
 export const themeGroups = () => group(library(), (b) => b.themes || [], themeKey);
-export const authorGroups = () => group(library(), (b) => b.authors || [], authorKey);
-export const noAuthor = () => library().filter((b) => !(b.authors || []).some((a) => authorKey(a)));
+export const authorGroups = () => group(library(), bookPeople, authorKey);
+export const noAuthor = () => library().filter((b) => !bookPeople(b).some((a) => authorKey(a)));
 
 let sortBy = 'az';
 
