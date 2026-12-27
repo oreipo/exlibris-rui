@@ -30,8 +30,8 @@ export function renderBook(el, id) {
           <button class="icon-btn" aria-label="Mais opções" data-more>${icon('dots', 20)}</button>
         </div>
       </div>
-      <div class="big-cover" style="background:${bg}">
-        ${b.cover ? `<img src="${esc(b.cover.replace('zoom=1', 'zoom=2'))}" alt="Capa de ${esc(b.title)}" onerror="this.remove()">` : ''}
+      <div class="big-cover ${b.cover ? 'has-img' : ''}" style="background:${bg}">
+        ${b.cover ? `<img src="${esc(b.cover.replace('zoom=1', 'zoom=2'))}" alt="Capa de ${esc(b.title)}" onerror="this.parentElement.classList.remove('has-img');this.remove()">` : ''}
         <span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.authors || [])[0] || '')}</span>
       </div>
     </div>

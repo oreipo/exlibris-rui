@@ -80,6 +80,7 @@ export function route() {
       const scroll = same ? window.scrollY : 0;
       app.innerHTML = '';
       const screen = document.createElement('div');
+      if (same) screen.dataset.refresh = '1'; // redesenho do mesmo ecrã: sem animação de entrada
       app.appendChild(screen);
       try {
         view(screen, ...current.params);
@@ -109,12 +110,19 @@ async function start() {
   await ensurePlaces();
   if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   window.addEventListener('hashchange', route);
-  let pending = false;
-  onChange(() => {
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(() => { pending = false; refresh(); });
-  });
+  // Redesenhar quando os dados mudam, mas sem tremer: esperar que as mudanças acalmem
+  // (com 1000+ livros, a IA e as capas gravam muitas vezes seguidas) e nunca enquanto se mexe no ecrã.
+  let timer = null, firstAt = 0, touchedAt = 0;
+  ['scroll', 'touchstart', 'touchmove', 'pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { touchedAt = Date.now(); }, { passive: true }));
+  const later = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const typing = document.activeElement?.matches?.('input, textarea, select');
+      if (Date.now() - touchedAt < 2500 || typing) { later(); return; }
+      firstAt = 0; refresh();
+    }, Date.now() - firstAt > 6000 ? 300 : 900);
+  };
+  onChange(() => { if (!firstAt) firstAt = Date.now(); later(); });
   // Dados de exemplo antigos: atualizar para a estante de cubos
   if (hasDemo() && getHouse().rooms.some((r) => r.cases.some((c) => c.id === 'demo-sala-1' && !c.cols))) await loadDemo();
   if (location.hash.startsWith('#/exemplo')) {
