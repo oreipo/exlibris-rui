@@ -229,7 +229,7 @@ export function renderOrders(el) {
           <div style="flex:1;min-width:0">
             <p style="font-weight:600">${esc(b.title)}</p>
             <p class="small muted">${esc([o.store, o.date && `desde ${fmtDate(o.date)}`].filter(Boolean).join(' · '))}</p>
-            ${o.eta ? `<p class="xs" style="color:#8A5A0B;font-weight:600">Chega por volta de ${fmtDate(new Date(o.eta).getTime())}</p>` : ''}
+            ${o.eta ? `<p class="xs" style="color:#8A4B16;font-weight:600">Chega por volta de ${fmtDate(new Date(o.eta).getTime())}</p>` : ''}
           </div>
           <span class="badge ${o.status === 'caminho' || o.status === 'entregue' ? 'green' : ''}">${STATUS[o.status] || 'Encomendado'}</span>
         </div>
@@ -241,7 +241,7 @@ export function renderOrders(el) {
           <button class="pill on" data-arrived="${b.id}">Chegou</button>
         </div>
       </div>`;
-    }).join('')}</div>` : `<div class="card empty">${icon('gift', 36, 'style="color:#C98A1B"')}<h2>Nenhuma encomenda a caminho</h2><p class="hint">Quando encomendares um livro, cola aqui o email de confirmação da loja. A app percebe qual é o livro e o número de envio.</p></div>`}
+    }).join('')}</div>` : `<div class="card empty">${icon('gift', 36, 'style="color:#8A4B16"')}<h2>Nenhuma encomenda a caminho</h2><p class="hint">Quando encomendares um livro, cola aqui o email de confirmação da loja. A app percebe qual é o livro e o número de envio.</p></div>`}
     ${done.length ? `<div class="section-h"><h2>Chegaram</h2></div><div class="card flush book-list">${done.map((b) => `<a class="book-row" href="#/livro/${b.id}">${cover(b, 30, 44)}<div class="grow"><span class="t" style="font-size:14px">${esc(b.title)}</span><span class="m">${esc(b.order.store || '')} · ${fmtDate(b.order.arrivedAt)}</span></div></a>`).join('')}</div>` : ''}
   `;
   el.querySelector('[data-email]').onclick = () => emailSheet();

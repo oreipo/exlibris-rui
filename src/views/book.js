@@ -1,8 +1,9 @@
 import { getBook, saveBook, deleteBook, getHouse, saveHouse, library, saveSettings, newId } from '../db.js';
-import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt, isModular, cellName, quoteHtml, autogrow } from '../ui.js';
+import { esc, icon, cover, caseShort, authorLine, locText, sheet, toast, confirmSheet, fmtDate, isGrid, cubeExists, norm, byPt, isModular, cellName, quoteHtml, autogrow } from '../ui.js';
 import { caseSheet } from './shelves.js';
 import { spineColor, coverCandidates, sameBook } from '../books.js';
 import { bookPeople } from '../authors.js';
+import { byCell, casePicture, ledge } from '../look.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
 import { fillDetails, noDetails } from '../survey.js';
 import { hasAI, readQuotePhoto, fileToJpegB64 } from '../ai.js';
@@ -12,38 +13,30 @@ import { editSavedQuote } from '../quoteedit.js';
 export function renderBook(el, id) {
   const b = getBook(id);
   if (!b) { el.className = 'screen'; el.innerHTML = '<p>Este livro já não existe.</p><a class="btn" href="#/biblioteca">Voltar</a>'; return; }
-  const bg = b.color || spineColor(b.title);
-  const st = b.status || 'porler';
+    const st = b.status || 'porler';
   const themeCounts = new Map(allThemes());
   const maxTheme = Math.max(1, ...[...(b.themes || [])].map((t) => themeCounts.get(t) || 1));
   const enr = enrichStatus(b.id);
-  const meta = [b.genre, b.year, b.pages && `${b.pages} páginas`, b.publisher].filter(Boolean).join(' · ');
+  const meta = [b.genre, b.year, b.pages && `${b.pages} páginas`, b.publisher].filter(Boolean).join(', ');
 
   el.className = 'screen';
   el.innerHTML = `
     <div class="hero">
-      <div class="hero-bg" style="${b.cover ? `background-image:url('${esc(b.cover)}');background-color:${bg}` : `background:${bg}`}"></div>
       <div class="hero-bar">
         <button class="icon-btn" aria-label="Voltar" data-back>${icon('back')}</button>
-        <div style="display:flex;gap:8px">
-          <button class="icon-btn" aria-label="Editar livro" data-edit>${icon('pen', 20)}</button>
-          <button class="icon-btn" aria-label="${b.fav ? 'Tirar dos favoritos' : 'Marcar como favorito'}" aria-pressed="${!!b.fav}" data-fav style="color:${b.fav ? '#EDBE63' : '#fff'}">${b.fav ? icon('star', 20) : icon('star', 20, 'fill="none"')}</button>
-          <button class="icon-btn" aria-label="Mais opções" data-more>${icon('dots', 20)}</button>
-        </div>
+        <button class="icon-btn" aria-label="Editar livro" data-edit>${icon('pen', 22)}</button>
       </div>
-      <div class="big-cover ${b.cover ? 'has-img' : ''}" style="background:${bg}">
-        ${b.cover ? `<img src="${esc(b.cover.replace('zoom=1', 'zoom=2'))}" alt="Capa de ${esc(b.title)}" onerror="this.parentElement.classList.remove('has-img');this.remove()">` : ''}
-        <span class="bt">${esc(b.title)}</span><span class="ba">${esc((b.authors || [])[0] || '')}</span>
-      </div>
+      <div class="on-ledge">${cover({ ...b, cover: (b.cover || '').replace('zoom=1', 'zoom=2') }, 178, 266)}</div>
+      ${ledge}
     </div>
-    <div class="cover-shot-row"><button class="cover-shot" data-coverfind>${icon('search', 16)} Procurar capa</button><label class="cover-shot" aria-label="Fotografar a capa">${icon('camera', 16)} Fotografar a capa<input type="file" accept="image/*" capture="environment" data-covershot hidden></label></div>
+    ${b.cover ? '' : coverTools()}
     <div class="book-head">
       ${b.wish ? '<p class="eyebrow">Lista de desejos</p>' : ''}
-      <h1>${esc(b.title)}</h1>
-      ${b.subtitle ? `<p class="small muted">${esc(b.subtitle)}</p>` : ''}
+      <h1 style="${b.title.length > 48 ? 'font-size:27px' : ''}">${esc(b.title)}</h1>
+      ${b.subtitle ? `<p class="muted">${esc(b.subtitle)}</p>` : ''}
       <p class="by">${bookPeople(b).map((a) => `<a href="#/livros/autor/${encodeURIComponent(a)}" style="text-decoration:none">${esc(a)}</a>`).reduce((s, x, i, arr) => s + (i === 0 ? '' : i === arr.length - 1 ? ' e ' : ', ') + x, '') || '<span class="muted">Autor desconhecido</span>'}</p>
-      ${b.authorFound && b.authors?.length && !b.check ? '<p class="xs muted">O autor não está na lombada: foi encontrado por pesquisa.</p>' : ''}
-      ${meta ? `<div class="meta-row">${[b.genre, b.year, b.pages && `${b.pages} págs.`, b.publisher].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
+      ${b.authorFound && b.authors?.length && !b.check ? '<p class="small muted">O autor não está na lombada: foi encontrado por pesquisa.</p>' : ''}
+      ${meta ? `<p class="meta-row">${esc(meta)}</p>` : ''}
     </div>
 
     ${b.check ? `<div class="card" style="background:var(--cream);display:flex;flex-direction:column;gap:10px">
@@ -58,25 +51,16 @@ export function renderBook(el, id) {
       : `<button class="btn light block" data-order>${icon('gift', 20)} Encomendar</button>`}
       <button class="btn gold block" data-bought>${icon('check', 20)} Já o tenho: passar para a biblioteca</button>
     ` : `
-    <div class="seg" role="group" aria-label="Estado de leitura">
-      ${['porler', 'aler', 'lido'].map((s) => `<button data-st="${s}" class="${st === s ? 'on' : ''}" aria-pressed="${st === s}">${{ porler: 'Por ler', aler: 'A ler', lido: 'Lido' }[s]}</button>`).join('')}
-    </div>
-    ${st === 'aler' && b.pages ? `
-      <div class="card" style="display:flex;flex-direction:column;gap:10px">
-        <div class="section-h"><span class="small muted">Vou na página</span><span class="small muted">${Math.round(((b.page || 0) / b.pages) * 100)}%</span></div>
-        <div class="row" style="align-items:center"><input type="range" min="0" max="${b.pages}" value="${b.page || 0}" data-page style="flex:4;accent-color:#C98A1B"><input type="number" inputmode="numeric" min="0" max="${b.pages}" value="${b.page || 0}" data-page-n style="flex:1;min-height:40px;border:1px solid #DCD5C6;border-radius:10px;padding:0 8px;font-size:16px"></div>
-      </div>` : ''}
-
-    <div class="card loc-card">
-      <a href="${b.loc?.room ? `#/estantes/${b.id}` : '#'}" ${b.loc?.room ? '' : 'data-loc2'} style="display:flex;align-items:center;gap:14px;flex:1;min-width:0;text-decoration:none;color:inherit">
-        <div class="loc-ico">${icon('pin')}</div>
-        <div style="flex:1;min-width:0">
-          <p class="xs muted">Onde está${b.loc?.room ? ' · toca para ver na estante' : ''}</p>
-          <p style="font-weight:600;line-height:1.3">${esc(locText(b.loc, { short: true }))}</p>
-          ${b.loc?.pos ? `<p class="xs muted">${b.loc.pos}.º a contar da esquerda</p>` : ''}
-        </div>
-      </a>
-      <button class="pill" data-loc>${b.loc?.room ? 'Mudar' : 'Definir'}</button>
+    ${placeCard(b)}
+    ${b.loan?.to ? `
+    <div class="card row-link" style="background:var(--cream)">
+      <div class="loc-ico">${icon('lend')}</div>
+      <div style="flex:1"><p class="small muted">Emprestado a</p><p style="font-weight:600;font-size:18px">${esc(b.loan.to)}</p><p class="small muted">desde ${fmtDate(b.loan.date)}</p></div>
+    </div>` : ''}
+    <div class="acts">
+      <button class="act" ${b.loan?.to ? 'data-return' : 'data-lend'}>${icon('lend', 24)}${b.loan?.to ? 'Já devolveu' : 'Emprestar'}</button>
+      <button class="act ${b.fav ? 'on' : ''}" data-fav aria-pressed="${!!b.fav}">${icon('heart', 24, b.fav ? 'style="fill:currentColor"' : '')}Favorito</button>
+      <button class="act" data-q>${icon('quote', 24)}Citação</button>
     </div>
     ${(() => {
       // Exemplares a sério do mesmo livro (ex.: um na entrada e outro no corredor)
@@ -87,19 +71,12 @@ export function renderBook(el, id) {
         ${others.map((o) => `<a class="copy-row" href="#/livro/${o.id}">${icon('pin', 16)}<span>${esc(locText(o.loc, { short: true }))}${o.loc?.pos ? ` · ${o.loc.pos}.º a contar da esquerda` : ''}</span>${icon('next', 16)}</a>`).join('')}</div>`;
     })()}
 
-    ${b.loan?.to ? `
-    <div class="card" style="display:flex;align-items:center;gap:14px;background:var(--cream)">
-      <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('hand')}</div>
-      <div style="flex:1"><p class="xs muted">Emprestado</p><p style="font-weight:600">${esc(b.loan.to)}</p><p class="xs muted">desde ${fmtDate(b.loan.date)}</p></div>
-      <button class="pill" data-return>Devolvido</button>
-    </div>` : `
-    <button class="btn light block" data-lend>${icon('hand', 20)} Emprestar este livro</button>`}
     `}
 
-    <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <div class="section-h">
-        <h2 style="font-size:21px">Resumo</h2>
-        ${b.summarySource === 'ia' ? `<span class="ai-badge">${icon('spark', 14)} Gerado por IA</span>` : b.summarySource === 'editora' ? '<span class="ai-badge" style="background:var(--fill);color:var(--muted)">Da editora</span>' : b.summarySource === 'traduzido' ? '<span class="ai-badge" style="background:var(--fill);color:var(--muted)">Traduzido automaticamente</span>' : b.summarySource === 'rui' ? '<span class="ai-badge" style="background:var(--fill);color:var(--muted)">Escrito à mão</span>' : ''}
+    <section style="display:flex;flex-direction:column;gap:10px">
+      <div class="section-h" style="align-items:center">
+        <h2>Resumo</h2>
+        ${b.summarySource === 'ia' ? `<span class="ai-badge">${icon('spark', 14)} Gerado por IA</span>` : b.summarySource === 'editora' ? '<span class="ai-badge" style="background:#DCE5D9;color:var(--muted)">Da editora</span>' : b.summarySource === 'traduzido' ? '<span class="ai-badge" style="background:#DCE5D9;color:var(--muted)">Traduzido automaticamente</span>' : b.summarySource === 'rui' ? '<span class="ai-badge" style="background:#DCE5D9;color:var(--muted)">Escrito à mão</span>' : ''}
       </div>
       ${b.summary ? `<p class="summary">${esc(b.summary).replace(/\n+/g, '<br><br>')}</p>`
         : enr === 'a tratar' ? '<div style="display:flex;gap:10px;align-items:center"><span class="spinner"></span><span class="muted small">A preparar o resumo…</span></div>'
@@ -107,26 +84,33 @@ export function renderBook(el, id) {
         : `<p class="hint">Ainda sem resumo em português.</p>`}
       ${b.summarySource === 'ia' && hasAI() && enr !== 'a tratar' ? '<button class="link" data-enrich style="align-self:flex-start">Refazer o resumo com a IA</button>' : ''}
       ${(!b.summary || (hasAI() && b.summarySource !== 'ia' && b.summarySource !== 'rui')) && enr !== 'a tratar' ? `<button class="btn light" data-enrich>${icon('spark', 18)} ${hasAI() ? 'Gerar resumo e temas com IA' : 'Procurar resumo'}</button>` : ''}
+    </section>
+    ${b.wish ? '' : `<section style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:24px">Já o leu?</h2>
+    <div class="seg" role="group" aria-label="Estado de leitura">
+      ${['porler', 'aler', 'lido'].map((s) => `<button data-st="${s}" class="${st === s ? 'on' : ''}" aria-pressed="${st === s}">${{ porler: 'Por ler', aler: 'A ler', lido: 'Lido' }[s]}</button>`).join('')}
     </div>
+    ${st === 'aler' && b.pages ? `
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div class="section-h"><span class="small muted">Vou na página</span><span class="small muted">${Math.round(((b.page || 0) / b.pages) * 100)}%</span></div>
+        <div class="row" style="align-items:center"><input type="range" min="0" max="${b.pages}" value="${b.page || 0}" data-page style="flex:4;accent-color:#8A4B16"><input type="number" inputmode="numeric" min="0" max="${b.pages}" value="${b.page || 0}" data-page-n style="flex:1;min-height:40px;border:1px solid #C3CFC0;border-radius:10px;padding:0 8px;font-size:17px;background:#fff"></div>
+      </div>` : ''}</section>`}
 
-    ${myQuotes(b).map((q, i) => `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${quoteHtml(q.text)}</blockquote><figcaption><span>Citação escolhida${q.page ? ` · p. ${esc(q.page)}` : ''}${q.chapter ? ` · ${esc(q.chapter)}` : ''}</span><button class="link" data-qed="${i}">Editar</button></figcaption>${q.themes?.length ? `<p class="nq-foot" style="margin-top:6px">${q.themes.map((th) => `<em class="tag">${esc(th)}</em>`).join('')}</p>` : ''}</figure>`).join('')}
-    ${b.quote?.text && b.quote.source === 'ia' ? `<figure class="quote card" style="padding:20px 20px 16px 44px"><blockquote>${esc(b.quote.text)}</blockquote><figcaption><span>Citação sugerida pela IA</span></figcaption></figure>` : ''}
-    <button class="btn light block" data-q>${icon('camera', 18)} ${myQuotes(b).length ? 'Guardar outra citação' : 'Guardar uma citação deste livro'}</button>
-
+    ${myQuotes(b).map((q, i) => `<figure class="quote card"><blockquote>${quoteHtml(q.text)}</blockquote><figcaption><span>Citação escolhida${q.page ? ` · p. ${esc(q.page)}` : ''}${q.chapter ? ` · ${esc(q.chapter)}` : ''}</span><button class="link" data-qed="${i}">Editar</button></figcaption>${q.themes?.length ? `<p class="nq-foot" style="margin-top:6px">${q.themes.map((th) => `<em class="tag">${esc(th)}</em>`).join('')}</p>` : ''}</figure>`).join('')}
+    ${b.quote?.text && b.quote.source === 'ia' ? `<figure class="quote card"><blockquote>${esc(b.quote.text)}</blockquote><figcaption><span>Citação sugerida pela IA</span></figcaption></figure>` : ''}
     ${(b.keywords || []).length ? `
     <div class="card" style="display:flex;flex-direction:column;gap:10px">
-      <h2 style="font-size:21px">Palavras-chave</h2>
+      <h2>Palavras-chave</h2>
       <div class="wrap-chips">${b.keywords.map((k) => `<a class="tag" style="text-decoration:none" href="#/livros/palavra/${encodeURIComponent(k)}">${esc(k)}</a>`).join('')}</div>
     </div>` : ''}
 
     ${(b.themes || []).length ? `
     <div class="card" style="display:flex;flex-direction:column;gap:4px">
-      <h2 style="font-size:19px;margin-bottom:4px">Temas</h2>
+      <h2 style="margin-bottom:4px">Temas</h2>
       <p class="xs muted" style="margin-bottom:4px">Toca num tema para ver os outros livros da biblioteca com ele.</p>
       ${[...b.themes].sort(byPt).map((t) => {
         const n = themeCounts.get(t) || 1;
         return `<a class="theme-row" href="#/livros/tema/${encodeURIComponent(t)}" style="text-decoration:none">
-          <span style="width:46%;font-weight:600;font-size:14px">${esc(t)}</span>
+          <span style="width:46%;font-weight:600;font-size:16px">${esc(t)}</span>
           <span class="bar"><i style="width:${Math.round((n / maxTheme) * 100)}%"></i></span>
           <span class="xs muted" style="width:62px;text-align:right">${n} ${n === 1 ? 'livro' : 'livros'}</span>
         </a>`;
@@ -134,14 +118,16 @@ export function renderBook(el, id) {
     </div>` : ''}
 
     <div class="card field">
-      <label for="notes" style="font:600 21px var(--serif);color:var(--ink);letter-spacing:-.015em">Notas</label>
+      <label for="notes" style="font:400 24px var(--serif);color:var(--ink)">Notas</label>
       <textarea id="notes" class="grow" rows="8" placeholder="O que achou, de quem foi oferta, onde o comprou, uma ideia que ficou…">${esc(b.notes || '')}</textarea>
     </div>
 
+    ${b.cover ? coverTools() : ''}
+    <button class="btn light block" data-more>${icon('dots', 20)} Mais opções</button>
     ${b.isbn ? `<p class="xs muted" style="text-align:center">ISBN ${esc(b.isbn)} · adicionado a ${fmtDate(b.addedAt)}</p>` : ''}
   `;
 
-  const save = async (patch, msg) => { Object.assign(b, patch); await saveBook(b); if (msg) toast(msg); };
+  const save = async (patch, msg) => { Object.assign(b, patch); await saveBook(b); if (msg) toast(msg); if (!('notes' in patch)) redraw(); };
 
   el.querySelector('[data-back]').onclick = () => (history.length > 1 ? history.back() : (location.hash = '#/biblioteca'));
   el.querySelector('[data-fav]').onclick = () => save({ fav: !b.fav }, b.fav ? 'Tirado dos favoritos' : 'Nos favoritos');
@@ -152,7 +138,6 @@ export function renderBook(el, id) {
     pr.onchange = () => save({ page: +pr.value });
     pn.onchange = () => save({ page: Math.max(0, Math.min(b.pages, +pn.value || 0)) });
   }
-  el.querySelector('[data-loc2]')?.addEventListener('click', (e) => { e.preventDefault(); el.querySelector('[data-loc]').click(); });
   el.querySelector('[data-loc]')?.addEventListener('click', async () => {
     const loc = await pickLocation(b.loc, { withPos: true });
     if (loc) save({ loc }, 'Sítio guardado');
@@ -187,6 +172,29 @@ export function renderBook(el, id) {
   el.querySelector('[data-okcheck]')?.addEventListener('click', () => save({ check: false, checkNote: '' }, 'Confirmado'));
   el.querySelector('[data-fix]')?.addEventListener('click', () => editSheet(b));
 }
+
+const coverTools = () => `<div class="cover-tools"><button class="btn light" data-coverfind>${icon('search', 18)} Procurar capa</button><label class="btn light" aria-label="Fotografar a capa">${icon('camera', 18)} Fotografar<input type="file" accept="image/*" capture="environment" data-covershot hidden></label></div>`;
+
+/** Onde está o livro: a estante em pequeno, com a prateleira a amarelo. Tocar leva lá. */
+function placeCard(b) {
+  const room = getHouse().rooms.find((r) => r.id === b.loc?.room);
+  const bc = room?.cases.find((c) => c.id === b.loc.case);
+  if (!room) return `<button class="card row-link" data-loc style="border:0;width:100%;text-align:left"><span class="loc-ico">${icon('pin')}</span><span style="flex:1"><b style="display:block;font-size:18px">Onde está?</b><span class="small muted">Toca para escolher a estante</span></span>${icon('next', 18)}</button>`;
+  const r = +b.loc.shelf || 0, c = +b.loc.col || 1;
+  const spot = !bc ? room.name : !r ? caseShort(bc) : isGrid(bc) ? cellName(bc, r, c) : `Prateleira ${r}`;
+  const mini = bc ? casePicture(bc, byCell(bc, library().filter((x) => x.loc?.case === bc.id)), { sel: r ? [r, c] : null, mini: true, focusId: b.id }).svg : '';
+  return `<div class="card" style="padding:0">
+    <a class="where" href="#/estantes/${b.id}">
+      ${mini ? `<span class="mini">${mini}</span>` : ''}
+      <span style="flex:1"><span class="w1" style="display:block">${esc(room.name)}${bc && r ? `, ${esc(caseShort(bc).replace(/^./, (x) => x.toLowerCase()))}` : ''}</span>
+      <span class="w2" style="display:block">${esc(spot)}</span>
+      ${b.loc.pos ? `<span class="w3" style="display:block">É o ${esc(b.loc.pos)}.º da esquerda</span>` : ''}</span>
+    </a>
+    <button class="link where-ed" data-loc>Mudar de sítio</button></div>`;
+}
+
+/** O que a pessoa acabou de fazer vê-se logo, sem esperar que as gravações em segundo plano acalmem. */
+const redraw = () => window.dispatchEvent(new Event('exl-redraw'));
 
 function moreSheet(b) {
   sheet(`
@@ -238,7 +246,7 @@ export function quoteSheet(b) {
         if (!list.length) { opts.innerHTML = '<p class="small muted">Não consegui ler a página. Tenta com mais luz e a página direita.</p>'; return; }
         if (r.marked) ta.value = r.marked.trim();
         opts.innerHTML = `<p class="small" style="font-weight:600;margin-bottom:6px">${r.marked ? 'Apanhei a parte marcada. Ou escolhe outra:' : 'Qual destas?'}</p>
-          <div style="display:flex;flex-direction:column;gap:6px">${list.map((t, i) => `<button class="opt q-opt ${ta.value === t ? 'on' : ''}" data-qi="${i}"><span style="flex:1;font:italic 400 15px/1.45 var(--serif);text-align:left">${esc(t)}</span></button>`).join('')}</div>
+          <div style="display:flex;flex-direction:column;gap:6px">${list.map((t, i) => `<button class="opt q-opt ${ta.value === t ? 'on' : ''}" data-qi="${i}"><span style="flex:1;font:400 15px/1.45 var(--serif);text-align:left">${esc(t)}</span></button>`).join('')}</div>
           <p class="xs muted" style="margin-top:6px">Depois podes cortar ou corrigir na caixa de baixo.</p>`;
         opts.querySelectorAll('[data-qi]').forEach((x) => x.onclick = () => {
           ta.value = list[+x.dataset.qi];
@@ -256,7 +264,7 @@ export function quoteSheet(b) {
       const cur = getBook(b.id);
       const list = [...myQuotes(cur), { text: t, source: 'rui', at: Date.now(), ...(page ? { page } : {}) }];
       await saveBook({ ...cur, quotes: list, quote: cur.quote?.source === 'rui' ? null : cur.quote });
-      close(); toast('Citação guardada');
+      close(); toast('Citação guardada'); redraw();
     };
   });
 }
@@ -278,6 +286,7 @@ function lendSheet(b) {
       await saveBook(b);
       close();
       toast(`Emprestado a ${to}`);
+      redraw();
     };
   });
 }
@@ -354,6 +363,7 @@ export function editSheet(b, after) {
       if (retitled) fillDetails([b.id]);
       close();
       toast('Guardado');
+      redraw();
       after?.(b);
     };
   });

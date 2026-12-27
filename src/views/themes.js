@@ -48,13 +48,13 @@ export function renderThemes(el, kind = 'temas') {
     <label class="search">${icon('search', 20)}<input id="th-q" type="search" placeholder="${isT ? 'Procurar um tema…' : 'Procurar um autor…'}" autocomplete="off"></label>
     <div class="row" style="align-items:center;justify-content:space-between;margin:10px 2px">
       <p class="xs muted">${rows.length.toLocaleString('pt-PT')} ${isT ? 'temas' : 'autores'}</p>
-      <div class="chips" style="margin:0"><button class="pill ${sortBy === 'az' ? 'on' : ''}" data-s="az">A a Z</button><button class="pill ${sortBy === 'n' ? 'on' : ''}" data-s="n">Mais livros</button></div>
+      <div class="chips" style="margin:0;padding:2px 0;flex:none"><button class="pill ${sortBy === 'az' ? 'on' : ''}" data-s="az">A a Z</button><button class="pill ${sortBy === 'n' ? 'on' : ''}" data-s="n">Mais livros</button></div>
     </div>
-    ${none.length ? `<a class="card" href="#/livros/semautor" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;padding:13px 16px"><span style="flex:1">Livros sem autor</span><span class="num muted" style="font:600 15px var(--serif)">${none.length}</span>${icon('next', 16)}</a>` : ''}
+    ${none.length ? `<a class="card" href="#/livros/semautor" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;padding:13px 16px"><span style="flex:1">Livros sem autor</span><span class="num muted" style="font:400 15px var(--serif)">${none.length}</span>${icon('next', 16)}</a>` : ''}
     <div id="th-list"></div>`;
   const list = el.querySelector('#th-list');
   const href = (r) => `#/livros/${isT ? 'tema' : 'autor'}/${encodeURIComponent(r.name)}`;
-  const row = (r) => `<a class="book-row" href="${href(r)}" style="padding:13px 16px"><div class="grow"><span class="t">${esc(r.name)}</span></div><span class="num muted" style="font:600 15px var(--serif)">${r.n}</span>${icon('next', 16, 'style="color:#B5B9C4"')}</a>`;
+  const row = (r) => `<a class="book-row" href="${href(r)}" style="padding:13px 16px"><div class="grow"><span class="t">${esc(r.name)}</span></div><span class="num muted" style="font:400 15px var(--serif)">${r.n}</span>${icon('next', 16, 'style="color:#7C8F82"')}</a>`;
   const draw = (q = '') => {
     const n = norm(q).trim();
     let shown = rows.filter((r) => !n || norm(r.name).includes(n));

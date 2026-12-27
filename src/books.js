@@ -157,7 +157,13 @@ export async function fetchDescription(book) {
 }
 
 // Cor da "lombada" para livros sem capa: estável a partir do título.
-const SPINE = ['#8C2F2B', '#24463A', '#2E5E6E', '#A65F3B', '#5B3F6B', '#1B2440', '#7A5C1E', '#3F5B3A', '#6B7A8F', '#9A4A5E', '#3A4F7A', '#C98A1B'];
+// Cores das lombadas e das capas desenhadas (as do redesenho «carvalho claro»)
+const SPINE = ['#24513F', '#C2562D', '#E9C46A', '#2F5D7C', '#F4EFE4', '#8E3B46', '#7FA08A', '#D98F4E', '#3B3F58', '#B7C7B4'];
+/** Cor do texto que se lê bem sobre uma lombada. */
+export function inkOn(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.22 ? '#24160E' : '#FFF2D6';
+}
 export function spineColor(title = '') {
   let h = 0;
   for (const c of title) h = (h * 31 + c.charCodeAt(0)) >>> 0;

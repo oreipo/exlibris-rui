@@ -50,7 +50,7 @@ export function themePicker(root, initial = []) {
 export function quoteEditSheet(q, opts) {
   sheet(`<h2 class="title-l">${esc(opts.title || 'Editar citação')}</h2>
     ${opts.onPickBook ? `<div class="field"><label>Livro</label><button class="btn light" data-book style="justify-content:flex-start">${icon('book', 18)} <span data-bl>${esc(opts.bookLabel || 'Escolher livro')}</span></button></div>` : ''}
-    <div class="field"><label for="qe-t">Texto</label><textarea id="qe-t" rows="9" style="font:16px/1.5 var(--serif, Literata, serif)">${esc(q.text)}</textarea>
+    <div class="field"><label for="qe-t">Texto</label><textarea id="qe-t" rows="9" style="font:16px/1.5 var(--serif)">${esc(q.text)}</textarea>
       ${opts.onSplit ? '<span class="xs muted">Para separar em duas, põe o cursor onde a segunda começa e toca em Separar.</span>' : ''}</div>
     <div class="row">
       <div class="field"><label for="qe-p">Página</label><input id="qe-p" inputmode="numeric" value="${esc(q.page || '')}"></div>

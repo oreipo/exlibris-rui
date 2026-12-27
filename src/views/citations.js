@@ -26,11 +26,11 @@ export function renderCitations(el, filter = 'todas') {
       .filter((q) => !theme || (q.themes || []).includes(theme))
       .filter((q) => !t || norm(`${q.text} ${q.book.title} ${authorLine(q.book)} ${(q.themes || []).join(' ')}`).includes(t));
     el.querySelector('#cit-list').innerHTML = list.length ? list.map((q) => `
-      <${q.book.quotesOnly ? 'div' : 'a'} class="card quote cit" ${q.book.quotesOnly ? '' : `href="#/livro/${q.book.id}"`} style="display:block;text-decoration:none;padding:20px 20px 16px 44px">
+      <${q.book.quotesOnly ? 'div' : 'a'} class="card quote cit" ${q.book.quotesOnly ? '' : `href="#/livro/${q.book.id}"`} style="display:block;text-decoration:none">
         <blockquote class="${q.text.length > 420 ? 'long' : ''}">${quoteHtml(q.text)}</blockquote>
-        <figcaption><span><b>${esc(q.book.title)}</b>${authorLine(q.book) ? ` · ${esc(authorLine(q.book))}` : ''}${q.page ? ` · p. ${esc(q.page)}` : ''}${q.chapter ? ` · ${esc(q.chapter)}` : ''}</span></figcaption>
+        <div class="cite">${cover(q.book, 46, 68)}<span><b>${esc(q.book.title)}</b><span>${[authorLine(q.book), q.page && `página ${q.page}`, q.chapter].filter(Boolean).map(esc).join(', ')}</span></span></div>
         ${q.themes?.length ? `<p class="nq-foot" style="margin-top:8px">${q.themes.map((th) => `<em class="tag">${esc(th)}</em>`).join('')}</p>` : ''}
-        <p class="xs" style="margin-top:6px;display:flex;justify-content:space-between;gap:8px;color:${q.mine ? 'var(--gold-d, #C98A1B)' : 'var(--muted)'}"><span>${q.mine ? 'Guardada pelo Rui' : 'Sugerida pela IA'}${q.book.quotesOnly ? ' · livro que não está na biblioteca' : ''}</span>${q.mine ? `<button class="link" data-qe="${q.book.id}|${q.qi}">Editar</button>` : ''}</p>
+        <p class="small" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:${q.mine ? 'var(--gold-text)' : 'var(--muted)'}"><span>${q.mine ? 'Guardada pelo Rui' : 'Sugerida pela IA'}${q.book.quotesOnly ? ' · livro que não está na biblioteca' : ''}</span>${q.mine ? `<button class="link" data-qe="${q.book.id}|${q.qi}">Editar</button>` : ''}</p>
       </${q.book.quotesOnly ? 'div' : 'a'}>`).join('') : `<p class="muted" style="text-align:center;padding:24px 0">${all.length ? 'Nenhuma citação com essa procura.' : 'Ainda não há citações. Toca em “Juntar uma citação” para guardar a primeira.'}</p>`;
     el.querySelectorAll('[data-f]').forEach((c) => c.classList.toggle('on', c.dataset.f === f));
     el.querySelectorAll('[data-th]').forEach((c) => c.classList.toggle('on', c.dataset.th === theme));
@@ -48,7 +48,7 @@ export function renderCitations(el, filter = 'todas') {
       <button class="pill" data-f="rui">Do Rui ${mineN}</button>
       <button class="pill" data-f="ia">Da IA ${all.length - mineN}</button>
     </div>
-    ${themes.length ? `<p class="eyebrow" style="margin:4px 0 6px">Temas</p><div class="chips" role="group" aria-label="Temas das citações" style="margin-bottom:12px">${themes.map(([th, n]) => `<button class="pill" data-th="${esc(th)}">${esc(th)} <span style="opacity:.6">${n}</span></button>`).join('')}</div>` : ''}
+    ${themes.length ? `<div class="chips" role="group" aria-label="Temas das citações" style="margin-bottom:12px">${themes.map(([th, n]) => `<button class="pill" data-th="${esc(th)}">${esc(th)} <span style="opacity:.6">${n}</span></button>`).join('')}</div>` : ''}
     <div id="cit-list" style="display:flex;flex-direction:column;gap:12px"></div>
   `;
   let f = filter;

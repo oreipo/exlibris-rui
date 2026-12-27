@@ -30,7 +30,7 @@ function addCandidate(c) {
 export function renderAdd(el) {
   if (!loc) loc = getSettings().lastLoc || null;
   const ai = hasAI();
-  el.className = 'dark-screen';
+  el.className = '';
   el.innerHTML = `
     <div class="screen no-tabs" style="gap:16px">
       <div class="topbar">
@@ -42,18 +42,18 @@ export function renderAdd(el) {
       <button class="add-option" data-loc style="padding:12px 16px">
         <div class="ico" style="width:40px;height:40px">${icon('pin', 20)}</div>
         <div style="flex:1"><span>Guardar em</span><b style="font-size:15px">${esc(loc?.room ? locText(loc, { short: true }) : 'Escolher prateleira…')}</b></div>
-        <span class="pill" style="background:#F2C46B;border:0;color:#141B31;font-weight:700">Mudar</span>
+        <span class="pill" style="background:#FFD67A;border:0;color:#12281F;font-weight:700">Mudar</span>
       </button>
 
       ${mode === 'barcode' ? `
         <div class="viewfinder"><video id="cam" playsinline muted></video><div class="aim"></div></div>
-        <p class="small" style="text-align:center;color:#C9CEDC">Aponta para o código de barras nas costas do livro. Podes ler vários seguidos.</p>
+        <p class="small" style="text-align:center;color:var(--muted)">Aponta para o código de barras nas costas do livro. Podes ler vários seguidos.</p>
         <button class="btn light" data-stop>Parar a câmara</button>
       ` : mode === 'manual' ? `
-        <label class="search" style="background:#1B2440;border-color:#2C3658">
+        <label class="search">
           ${icon('search', 20)}
           <span class="sr-only">Título e autor</span>
-          <input id="mq" type="search" placeholder="Título e autor" style="color:#fff" autocomplete="off">
+          <input id="mq" type="search" placeholder="Título e autor" autocomplete="off">
         </label>
         <div id="mres" style="display:flex;flex-direction:column;gap:8px"></div>
         <button class="btn light" data-stop>Fechar pesquisa</button>
@@ -79,15 +79,15 @@ export function renderAdd(el) {
       `}
 
       ${photos.length ? `<div style="display:flex;flex-direction:column;gap:8px">
-        ${photos.map((p) => `<div style="display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;background:rgba(255,255,255,.06)">
+        ${photos.map((p) => `<div style="display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;background:#fff">
           <img src="${p.url}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px">
           <div style="flex:1" class="small">${p.status === 'a ler' ? 'A ler lombadas…' : p.status === 'a procurar' ? `A procurar ${p.count} livros…` : p.status === 'ok' ? `${p.count} livros lidos` : esc(p.status)}</div>
-          ${p.status === 'a ler' || p.status === 'a procurar' ? '<span class="spinner"></span>' : p.status === 'ok' ? `<span style="color:#6FD39B">${icon('check', 20)}</span>` : ''}
+          ${p.status === 'a ler' || p.status === 'a procurar' ? '<span class="spinner"></span>' : p.status === 'ok' ? `<span style="color:var(--green)">${icon('check', 20)}</span>` : ''}
         </div>`).join('')}</div>` : ''}
 
       ${pending.length ? `
         <div style="display:flex;flex-direction:column;gap:6px">
-          <p class="small" style="color:#C9CEDC">${pending.length} ${pending.length === 1 ? 'livro' : 'livros'} nesta sessão</p>
+          <p class="small" style="color:var(--muted)">${pending.length} ${pending.length === 1 ? 'livro' : 'livros'} nesta sessão</p>
           <div style="display:flex;gap:4px;overflow:hidden">${pending.slice(-14).map((c) => { const b = c.picks[c.choice] || { title: c.detected?.title || '?' }; return cover(b, 30, 44); }).join('')}</div>
         </div>
         <a class="btn gold block" href="#/rever">Rever e guardar ${pending.length} ${pending.length === 1 ? 'livro' : 'livros'} ${icon('next', 18)}</a>
@@ -241,8 +241,8 @@ export function renderReview(el) {
     </div>
     <div class="card dark" style="display:flex;align-items:center;gap:12px;padding:12px 14px">
       <div class="loc-ico" style="background:rgba(242,196,107,.16);width:40px;height:40px">${icon('shelves', 20)}</div>
-      <div style="flex:1"><p class="xs" style="color:#C9CEDC">${multiCell() ? 'Compartimento de cima à esquerda da foto' : 'Guardar todos em'}</p><p style="font-weight:600">${esc(loc?.room ? locText(loc, { short: true }) : 'Sem sítio definido')}</p></div>
-      <button class="pill" data-loc style="background:#F2C46B;border:0;color:#141B31;font-weight:700">Mudar</button>
+      <div style="flex:1"><p class="xs" style="color:#CFE0D4">${multiCell() ? 'Compartimento de cima à esquerda da foto' : 'Guardar todos em'}</p><p style="font-weight:600">${esc(loc?.room ? locText(loc, { short: true }) : 'Sem sítio definido')}</p></div>
+      <button class="pill" data-loc style="background:#FFD67A;border:0;color:#12281F;font-weight:700">Mudar</button>
     </div>
     <div class="card flush">
       ${pending.map((c, i) => row(c, i)).join('')}
@@ -296,7 +296,7 @@ function row(c, i) {
     return `<div class="review-row doubt" style="gap:10px">
       <div style="display:flex;align-items:center;gap:12px">
         ${c.photo ? `<img src="${c.photo}" alt="" style="width:38px;height:54px;object-fit:cover;border-radius:4px">` : ''}
-        <div style="flex:1"><p style="font-weight:600">${detected || 'Livro'}</p>${multiCell() && placeFor(c) ? `<p class="xs muted">${esc(locText(placeFor(c), { short: true }).split(' › ').pop())}</p>` : ''}<p class="small" style="color:#7A4E08">${c.picks.length ? 'Lombada pouco nítida. É qual destes?' : 'Não encontrei este livro nas bases.'}</p></div>
+        <div style="flex:1"><p style="font-weight:600">${detected || 'Livro'}</p>${multiCell() && placeFor(c) ? `<p class="xs muted">${esc(locText(placeFor(c), { short: true }).split(' › ').pop())}</p>` : ''}<p class="small" style="color:#7A3F10">${c.picks.length ? 'Lombada pouco nítida. É qual destes?' : 'Não encontrei este livro nas bases.'}</p></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
         ${c.picks.map((p, k) => `<button class="opt ${c.choice === k && c.include ? 'on' : ''}" data-choice="${i}|${k}">${cover(p, 26, 38)}<span style="flex:1"><b>${esc(p.title)}</b><br><span class="xs muted">${esc(authorLine(p))}${p.year ? ' · ' + p.year : ''}${alreadyHave(p) ? ' · já tens' : ''}</span></span></button>`).join('')}
@@ -310,7 +310,7 @@ function row(c, i) {
     <div style="flex:1;min-width:0">
       <p style="font-weight:600;font-size:15px">${esc(b?.title || c.detected?.title)}</p>
       <p class="small muted">${esc(b ? authorLine(b) : c.detected?.author || '')}${b?.year ? ' · ' + b.year : ''}</p>
-      ${c.dup ? '<p class="xs" style="color:#8A5A0B;font-weight:600">Já tens este livro</p>' : ''}
+      ${c.dup ? '<p class="xs" style="color:#8A4B16;font-weight:600">Já tens este livro</p>' : ''}
       ${multiCell() && placeFor(c) ? `<p class="xs muted">${icon('pin', 12)} ${esc(locText(placeFor(c), { short: true }).split(' › ').pop())}</p>` : ''}
     </div>
     ${check}
