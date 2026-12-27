@@ -429,17 +429,39 @@ export function myQuotes(b) {
   return list;
 }
 
-// Imagem copiada noutra página (ou o endereço dela): devolve a capa pronta a guardar, ou '' se não houver
+// Capa colada: imagem, ou o que os telemóveis copiam em vez dela (endereço da imagem, ligação do Google, HTML).
+// Devolve a capa pronta a guardar, ou '' se não houver nenhuma.
+const loads = (url) => new Promise((res) => {
+  const i = new Image(), end = (ok) => { clearTimeout(t); res(ok); }, t = setTimeout(() => res(false), 8000);
+  i.onload = () => end(i.naturalWidth >= 40 && i.naturalHeight >= 40); i.onerror = () => end(false);
+  i.referrerPolicy = 'no-referrer'; i.src = url;
+});
+async function coverFromText(html, text) {
+  const urls = [];
+  if (html) for (const i of new DOMParser().parseFromString(html, 'text/html').querySelectorAll('img[src]')) urls.push(i.getAttribute('src'));
+  for (const u of (text || '').match(/https?:\/\/[^\s"'<>]+/g) || []) {
+    // Ligação de um resultado do Google Imagens: traz lá dentro o endereço da imagem
+    try { const inner = new URL(u).searchParams.get('imgurl'); if (inner) urls.push(inner); } catch { /* não é um endereço */ }
+    urls.push(u);
+  }
+  if (/^data:image\//.test((text || '').trim())) urls.push(text.trim());
+  for (const u of urls.slice(0, 6)) {
+    if (/^data:image\/(png|jpe?g|webp|gif)[;,]/.test(u)) { if (await loads(u)) return u; continue; }
+    if (!/^https?:\/\//.test(u)) continue;
+    const url = u.replace(/^http:/, 'https:');
+    if (await loads(url)) return url;
+  }
+  return '';
+}
 async function pastedCover() {
+  let html = '', text = '';
   for (const item of await navigator.clipboard.read()) {
     const type = item.types.find((t) => t.startsWith('image/'));
     if (type) return (await fileToJpegB64(await item.getType(type), 700)).url;
-    const text = item.types.includes('text/plain') ? (await (await item.getType('text/plain')).text()).trim() : '';
-    if (!/^https:\/\/\S+$/.test(text)) continue;
-    // Só serve se for mesmo uma imagem (copiar o endereço de uma página não dá capa)
-    if (await new Promise((res) => { const i = new Image(); i.onload = () => res(i.naturalWidth >= 40); i.onerror = () => res(false); i.referrerPolicy = 'no-referrer'; i.src = text; })) return text;
+    if (item.types.includes('text/html')) html += await (await item.getType('text/html')).text();
+    if (item.types.includes('text/plain')) text += ` ${await (await item.getType('text/plain')).text()}`;
   }
-  return '';
+  return coverFromText(html, text);
 }
 
 // Procurar capa: mostra as capas encontradas; a escolhida fica (a pesquisa automática não a troca)
@@ -451,21 +473,35 @@ function coverSheet(b, after) {
     <p class="hint">Toca na capa certa.</p>
     <div class="cover-grid" data-grid><p class="small muted">A procurar capas…</p></div>
     <a class="btn light" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}">${icon('search', 18)} Procurar no Google Imagens</a>
-    <p class="xs muted" style="margin-top:-6px">${canPaste ? 'No Google, fica com o dedo em cima da capa, escolhe «Copiar», volta aqui e toca em «Colar a capa».' : 'No Google, carrega na capa, guarda a imagem no telemóvel e depois escolhe-a aqui em baixo.'}</p>
+    <p class="xs muted" style="margin-top:-6px">${canPaste ? 'No Google, fica com o dedo em cima da capa, escolhe «Copiar imagem» (ou «Copiar»), volta aqui e toca em «Colar a capa copiada».' : 'No Google, carrega na capa, guarda a imagem no telemóvel e depois escolhe-a aqui em baixo.'}</p>
     ${canPaste ? `<button class="btn" data-paste>${icon('image', 18)} Colar a capa copiada</button>` : ''}
+    <div data-pastebox ${canPaste ? 'hidden' : ''}><p class="small" style="margin-bottom:6px">Fica com o dedo dentro desta caixa e escolhe «Colar»:</p>
+      <div contenteditable="true" inputmode="none" role="textbox" aria-label="Colar a capa aqui" style="min-height:52px;border:2px dashed #C98A1B;border-radius:12px;padding:12px;background:#fff;-webkit-user-select:text;user-select:text"></div></div>
     <label class="btn light">${icon('image', 18)} Escolher imagem do telemóvel<input type="file" accept="image/*" data-gal hidden></label>`, (el, close) => {
     el.querySelector('[data-gal]').onchange = async (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
       try { const { url } = await fileToJpegB64(f, 700); close(); pick(url); } catch { toast('Não consegui usar esta imagem'); }
     };
+    const nothing = () => toast('O que está copiado não é uma imagem. Abre a capa no Google, fica com o dedo em cima dela e escolhe «Copiar imagem».', 5000);
+    // Plano B: um campo onde se cola com o dedo, para telemóveis que não deixam a app ler o que está copiado
+    const byHand = () => { const box = el.querySelector('[data-pastebox]'); box.hidden = false; box.querySelector('[contenteditable]').focus(); };
     el.querySelector('[data-paste]')?.addEventListener('click', async () => {
-      try {
-        const url = await pastedCover();
-        if (!url) { toast('Não há nenhuma imagem copiada. No Google, fica com o dedo na capa e escolhe «Copiar».', 4000); return; }
-        close(); pick(url);
-      } catch { toast('Não consegui colar. Copia a capa outra vez e volta a tentar.', 3500); }
+      let url;
+      try { url = await pastedCover(); } catch { byHand(); return; }
+      if (url) { close(); pick(url); } else { nothing(); byHand(); }
     });
+    const field = el.querySelector('[data-pastebox] [contenteditable]');
+    field.addEventListener('paste', async (e) => {
+      e.preventDefault();
+      const d = e.clipboardData, f = [...(d?.files || [])].find((x) => x.type.startsWith('image/'));
+      const html = d?.getData('text/html'), text = d?.getData('text/plain');
+      try {
+        const url = f ? (await fileToJpegB64(f, 700)).url : await coverFromText(html, text);
+        if (url) { close(); pick(url); } else nothing();
+      } catch { nothing(); }
+    });
+    field.addEventListener('input', () => { field.textContent = ''; });
     coverCandidates(b).then((found) => {
       // As opções já encontradas para este livro vêm primeiro
       const mine = (b.coverOptions || []).map((url) => ({ url, from: 'sugestão' }));
