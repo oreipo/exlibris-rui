@@ -46,7 +46,7 @@ function sorted(list) {
 }
 function lastName(b) { const a = (b.authors || [])[0] || ''; return a.split(' ').pop(); }
 
-export function bookRows(list, { empty = 'Nada por aqui.' } = {}) {
+export function bookRows(list, { empty = 'Nada por aqui.', notes = false } = {}) {
   if (!list.length) return `<div class="card empty"><p class="muted">${esc(empty)}</p></div>`;
   const max = 300;
   const rows = list.slice(0, max).map((b) => `
@@ -55,6 +55,7 @@ export function bookRows(list, { empty = 'Nada por aqui.' } = {}) {
       <div class="grow">
         <span class="t">${esc(b.title)}</span>
         <span class="m">${esc(authorLine(b) || 'Autor desconhecido')}</span>
+        ${b.check && b.checkNote && notes ? `<span class="m note">${esc(b.checkNote)}</span>` : ''}
         <span class="m">${b.loan?.to ? `Emprestado a ${esc(b.loan.to)}` : esc(locText(b.loc, { short: true }))}</span>
       </div>
       ${b.status === 'aler' ? '<span class="badge">A ler</span>' : b.status === 'lido' ? '<span class="badge green">Lido</span>' : ''}
@@ -237,7 +238,7 @@ export function renderBookList(el, kind, arg) {
       <div>${sub ? `<p class="eyebrow">${esc(sub)}</p>` : ''}<h1 class="title-l">${esc(title)}</h1></div>
     </div>
     <p class="muted small">${list.length} ${list.length === 1 ? 'livro' : 'livros'}</p>
-    ${bookRows(list)}
+    ${bookRows(list, { notes: kind === 'confirmar' })}
   `;
 }
 

@@ -3,6 +3,7 @@ import { esc, icon, authorLine, locText, sheet, toast, confirmSheet, fmtDate, is
 import { caseSheet } from './shelves.js';
 import { spineColor, coverCandidates } from '../books.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
+import { fillDetails, noDetails } from '../survey.js';
 import { hasAI, readQuotePhoto, fileToJpegB64 } from '../ai.js';
 import { orderSheet } from './orders.js';
 import { editSavedQuote } from '../quoteedit.js';
@@ -44,8 +45,9 @@ export function renderBook(el, id) {
     </div>
 
     ${b.check ? `<div class="card" style="background:var(--cream);display:flex;flex-direction:column;gap:10px">
-      <p class="small"><b>Lido de uma foto, pode ter erros.</b>${b.read?.title ? ` Na lombada estava: «${esc(b.read.title)}»${b.read.author ? `, ${esc(b.read.author)}` : ''}.` : ''}</p>
-      <div class="row"><button class="btn light" data-fix>Corrigir</button><button class="btn" data-okcheck>${icon('check', 18)} Está certo</button></div>
+      <p class="small"><b>${b.unknown ? 'Falta saber que livro é este.' : 'Lido de uma foto, pode ter erros.'}</b>${b.checkNote ? ` ${esc(b.checkNote)}` : ''}${!b.unknown && b.read?.title && (b.edited || !b.checkNote) ? ` Na lombada estava: «${esc(b.read.title)}»${b.read.author ? `, ${esc(b.read.author)}` : ''}.` : ''}</p>
+      ${b.unknown ? `<button class="btn block" data-fix>${icon('pen', 18)} Escrever o título</button>`
+        : `<div class="row"><button class="btn light" data-fix>Corrigir</button><button class="btn" data-okcheck>${icon('check', 18)} Está certo</button></div>`}
     </div>` : ''}
     ${b.wish ? `
       ${b.order && b.order.status !== 'chegou' ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none;background:var(--cream)">
@@ -172,7 +174,7 @@ export function renderBook(el, id) {
   });
   el.querySelector('[data-order]')?.addEventListener('click', () => orderSheet(b));
   el.querySelector('[data-more]').onclick = () => moreSheet(b);
-  el.querySelector('[data-okcheck]')?.addEventListener('click', () => save({ check: false }, 'Confirmado'));
+  el.querySelector('[data-okcheck]')?.addEventListener('click', () => save({ check: false, checkNote: '' }, 'Confirmado'));
   el.querySelector('[data-fix]')?.addEventListener('click', () => editSheet(b));
 }
 
@@ -273,7 +275,7 @@ function lendSheet(b) {
 function editSheet(b) {
   sheet(`
     <h2 class="title-l">Editar livro</h2>
-    <div class="field"><label for="e-t">Título</label><input id="e-t" value="${esc(b.title)}"></div>
+    <div class="field"><label for="e-t">Título</label><input id="e-t" value="${b.unknown ? '' : esc(b.title)}" ${b.unknown ? 'placeholder="Escreve o título do livro"' : ''}></div>
     <div class="field"><label for="e-a">Autor(es), separados por vírgula</label><input id="e-a" value="${esc(authorLine(b))}"></div>
     <div class="row">
       <div class="field"><label for="e-y">Ano</label><input id="e-y" inputmode="numeric" value="${esc(b.year || '')}"></div>
@@ -317,16 +319,28 @@ function editSheet(b) {
       const v = (id) => el.querySelector(id).value.trim();
       const newThemes = [...chosen];
       if (newThemes.join('|') !== (b.themes || []).join('|')) Object.assign(b, { themes: newThemes, themesManual: true });
+      const typed = v('#e-t');
+      const still = b.unknown && !typed; // continua sem se saber que livro é
+      const retitled = b.check && !still && typed && typed !== b.title;
+      const was = { cover: b.cover || '', year: String(b.year || ''), pages: String(b.pages || ''), publisher: b.publisher || '' };
       Object.assign(b, {
-        title: v('#e-t') || b.title,
+        title: typed || b.title,
         authors: v('#e-a').split(',').map((s) => s.trim()).filter(Boolean),
-        year: v('#e-y'), pages: +v('#e-p') || null, publisher: v('#e-e'), cover: v('#e-c'), check: false,
-        edited: true,
+        year: v('#e-y'), pages: +v('#e-p') || null, publisher: v('#e-e'), cover: v('#e-c'),
+        ...(still ? {} : { check: false, checkNote: '', unknown: false, edited: true }),
       });
       // Resumo escrito ou corrigido à mão: a IA e as pesquisas já não lhe mexem
       const sum = v('#e-s');
       if (sum !== (b.summary || '').trim()) Object.assign(b, { summary: sum, summarySource: sum ? 'rui' : null });
+      // Título corrigido: a capa, o resumo e o resto que vieram do título errado saem e são procurados de novo
+      if (retitled) {
+        const { cover, ...rest } = noDetails(b);
+        Object.assign(b, rest);
+        if (cover === '' && b.cover === was.cover) b.cover = '';
+        for (const [k, id] of [['year', '#e-y'], ['pages', '#e-p'], ['publisher', '#e-e']]) if (v(id) === was[k]) b[k] = k === 'pages' ? null : '';
+      }
       await saveBook(b);
+      if (retitled) fillDetails([b.id]);
       close();
       toast('Guardado');
     };

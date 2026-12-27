@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Converte uma lista de livros (CSV com ; ) num ficheiro de levantamento para a app.
 
-Colunas: local;estante;titulo;autor;duvida (e, se se souber, coluna;prateleira;ordem;exemplar)
+Colunas: local;estante;titulo;autor;duvida (e, se se souber, coluna;prateleira;ordem;exemplar;nota;identificar)
   local   Fórum | Casa | Carapinha
   estante nome da estante (pode ficar vazio se a foto só diz o local)
   duvida  "sim" se a lombada não se leu bem (fica na lista «A confirmar»)
+  nota        o que há a confirmar, em linguagem simples (aparece na app; põe também a dúvida)
+  identificar "sim" se o título não se vê (o título descreve a lombada: «Por identificar: …», um diferente para cada
+              livro). A app não procura capa nem resumo enquanto o título não for escrito
   coluna      módulo ou cubo, a contar da esquerda
   prateleira  prateleira ou fila, a contar de cima
   ordem       posição do livro, a contar da esquerda
@@ -59,8 +62,11 @@ def main(src, dst):
             for col, field in (('prateleira', 'shelf'), ('coluna', 'col'), ('ordem', 'pos')):
                 if (row.get(col) or '').strip():
                     loc[field] = int(row[col])
+            yes = lambda col: norm(row.get(col)) in ('sim', 's', 'x', '1')
+            note, unknown = (row.get('nota') or '').strip(), yes('identificar')
             books.append({'id': bid, **({'copy': copy} if copy > 1 else {}), 'title': title, 'authors': [author] if author else [], 'loc': loc,
-                          'check': norm(row.get('duvida')) in ('sim', 's', 'x', '1'),
+                          'check': yes('duvida') or bool(note) or unknown,
+                          **({'checkNote': note} if note else {}), **({'unknown': True} if unknown else {}),
                           'read': {'title': title, 'author': author}})
     house = {'rooms': [{'id': r, 'name': n, 'cases': [{'id': c, 'name': cn, 'note': '', 'shelves': 5, 'cols': 1} for c, cn in cs.items()]}
                        for r, (n, cs) in PLACES.items()]}
