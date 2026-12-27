@@ -281,7 +281,7 @@ function lendSheet(b) {
   });
 }
 
-function editSheet(b) {
+export function editSheet(b, after) {
   sheet(`
     <h2 class="title-l">Editar livro</h2>
     <div class="field"><label for="e-t">Título</label><input id="e-t" value="${b.unknown ? '' : esc(b.title)}" ${b.unknown ? 'placeholder="Escreve o título do livro"' : ''}></div>
@@ -352,6 +352,7 @@ function editSheet(b) {
       if (retitled) fillDetails([b.id]);
       close();
       toast('Guardado');
+      after?.(b);
     };
   });
 }

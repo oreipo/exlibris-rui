@@ -46,7 +46,8 @@ const routes = [
   [/^\/ideias$/, renderIdeas, 'listas'],
   [/^\/citacoes$/, renderCitations, 'citacoes'],
   [/^\/citacoes\/notas$/, renderNotesImport, 'citacoes'],
-  [/^\/temas$/, renderThemes, 'descobrir'],
+  [/^\/temas$/, (el) => renderThemes(el, 'temas'), 'biblioteca'],
+  [/^\/explorar(?:\/(temas|autores))?$/, (el, k) => renderThemes(el, k || 'temas'), 'biblioteca'],
   [/^\/levantamento$/, renderSurvey, null],
   [/^\/arrumar$/, renderArrange, null],
   [/^\/abertura(?:\/(\w+))?$/, renderSplash, null],
@@ -115,12 +116,16 @@ async function start() {
   let timer = null, firstAt = 0, touchedAt = 0;
   ['scroll', 'touchstart', 'touchmove', 'pointerdown', 'keydown'].forEach((ev) => window.addEventListener(ev, () => { touchedAt = Date.now(); }, { passive: true }));
   const later = () => {
+    // Se as gravações nunca param (capas e resumos em segundo plano), não adiar para sempre:
+    // passados 12 s, o redesenho já marcado deixa de ser empurrado
+    if (timer && firstAt && Date.now() - firstAt > 12000) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
+      timer = null;
       const typing = document.activeElement?.matches?.('input, textarea, select');
       if (Date.now() - touchedAt < 2500 || typing) { later(); return; }
       firstAt = 0; refresh();
-    }, Date.now() - firstAt > 6000 ? 300 : 900);
+    }, 900);
   };
   onChange(() => { if (!firstAt) firstAt = Date.now(); later(); });
   // Dados de exemplo antigos: atualizar para a estante de cubos

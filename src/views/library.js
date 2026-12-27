@@ -5,6 +5,8 @@ import { loadNovelties, cachedNovelties } from '../novelties.js';
 import { novStrip, bindNov } from './novstrip.js';
 import { esc, icon, cover, authorLine, locText, greeting, norm, statusLabel, quoteHtml, sheet } from '../ui.js';
 import { excerpt } from '../notesquotes.js';
+import { todoCount, openTodo, maybeOpenTodo } from '../todo.js';
+import { themeKey, authorKey, noAuthor } from './themes.js';
 
 let filter = 'todos';
 let query = '';
@@ -96,6 +98,10 @@ export function renderLibrary(el) {
       <span class="sr-only">Pesquisar</span>
       <input id="q" type="search" placeholder="Título, autor, tema ou local…" value="${esc(query)}" autocomplete="off">
     </label>
+    ${total ? `<div class="explore-row">
+      <a class="explore-btn" href="#/explorar/temas">${icon('compass', 20)}<span>Por tema</span></a>
+      <a class="explore-btn" href="#/explorar/autores">${icon('pen', 20)}<span>Por autor</span></a>
+    </div>` : ''}
     ${reading ? `
     <a class="reading" href="#/livro/${reading.id}">
       ${reading.cover ? `<div class="bg" style="background-image:url('${esc(reading.cover)}')"></div>` : `<div class="bg" style="background:${reading.color || '#8C2F2B'}"></div>`}
@@ -117,6 +123,9 @@ export function renderLibrary(el) {
     ${orders().length ? `<a class="card" href="#/encomendas" style="display:flex;align-items:center;gap:12px;text-decoration:none">
       <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('gift')}</div>
       <div style="flex:1"><p style="font-weight:600">${orders().length} ${orders().length === 1 ? 'encomenda' : 'encomendas'} a caminho</p><p class="xs muted">${esc(orders().map((b) => b.title).slice(0, 2).join(' · '))}</p></div>${icon('next', 18)}</a>` : ''}
+    ${(() => { const n = todoCount(); return n ? `<button class="card todo-card" data-todo>
+      <div class="loc-ico" style="background:var(--gold);color:var(--ink-2)">${icon('check')}</div>
+      <div style="flex:1;text-align:left"><p style="font-weight:600">${n === 1 ? 'Há 1 livro para confirmar' : `Há ${n.toLocaleString('pt-PT')} livros para confirmar`}</p><p class="xs muted">Um de cada vez: toca para continuar</p></div>${icon('next', 18)}</button>` : ''; })()}
     ${getSettings().aiError && Date.now() - getSettings().aiError.at < 864e5 ? `<a class="card" href="#/definicoes" style="display:block;text-decoration:none;border:1px solid #E8B4AE;background:#FFF4F2"><p class="small" style="font-weight:600;color:#B3261E">Os resumos não estão a ser feitos</p><p class="xs muted">${esc(getSettings().aiError.msg)} Toca para ver nas Definições.</p></a>` : ''}
     ${total >= 3 ? `<section id="lib-nov" hidden>
       <div class="section-h" style="margin-bottom:10px"><div><p class="eyebrow">Acabados de sair</p><h2 style="margin-top:2px">Novidades para ti</h2></div><a class="link" href="#/descobrir">Ver tudo</a></div>
@@ -147,7 +156,6 @@ export function renderLibrary(el) {
       <h2>Ainda não há livros</h2>
       <p class="hint">Começa por uma prateleira: tira uma foto às lombadas, ou lê o código de barras de um livro.</p>
       <a class="btn" href="#/novo">${icon('camera', 20)} Adicionar livros</a>
-      <a class="link" href="#/exemplo">Ou ver com livros de exemplo</a>
     </div>`}
   `;
 
@@ -196,6 +204,8 @@ export function renderLibrary(el) {
     draw();
   }));
   el.querySelector('#sort')?.addEventListener('change', (e) => { sort = e.target.value; draw(); });
+  el.querySelector('[data-todo]')?.addEventListener('click', () => openTodo());
+  maybeOpenTodo();
 }
 
 const LIST_TITLES = {
@@ -206,10 +216,12 @@ const LIST_TITLES = {
 export function renderBookList(el, kind, arg) {
   let list; let title; let sub = '';
   if (kind === 'tema') {
-    list = library().filter((b) => (b.themes || []).includes(arg));
+    const k = themeKey(arg);
+    list = library().filter((b) => (b.themes || []).some((x) => themeKey(x) === k));
     title = arg; sub = 'Tema';
   } else if (kind === 'autor') {
-    list = library().filter((b) => (b.authors || []).includes(arg));
+    const k = authorKey(arg);
+    list = library().filter((b) => (b.authors || []).some((x) => authorKey(x) === k));
     title = arg; sub = 'Autor';
   } else if (kind === 'palavra') {
     list = library().filter((b) => (b.keywords || []).includes(arg));
@@ -223,6 +235,9 @@ export function renderBookList(el, kind, arg) {
   } else if (kind === 'confirmar') {
     list = library().filter((b) => b.check);
     title = 'Livros a confirmar'; sub = 'Lidos de fotos com dúvidas. Toca e confirma ou corrige';
+  } else if (kind === 'semautor') {
+    list = noAuthor();
+    title = 'Livros sem autor'; sub = 'Toca num livro e escreve o autor';
   } else if (kind === 'semsitio') {
     list = library().filter((b) => !b.loc?.room);
     title = 'Livros sem sítio'; sub = 'Toca num livro e escolhe Definir';
