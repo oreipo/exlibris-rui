@@ -429,25 +429,50 @@ export function myQuotes(b) {
   return list;
 }
 
+// Imagem copiada noutra página (ou o endereço dela): devolve a capa pronta a guardar, ou '' se não houver
+async function pastedCover() {
+  for (const item of await navigator.clipboard.read()) {
+    const type = item.types.find((t) => t.startsWith('image/'));
+    if (type) return (await fileToJpegB64(await item.getType(type), 700)).url;
+    const text = item.types.includes('text/plain') ? (await (await item.getType('text/plain')).text()).trim() : '';
+    if (!/^https:\/\/\S+$/.test(text)) continue;
+    // Só serve se for mesmo uma imagem (copiar o endereço de uma página não dá capa)
+    if (await new Promise((res) => { const i = new Image(); i.onload = () => res(i.naturalWidth >= 40); i.onerror = () => res(false); i.referrerPolicy = 'no-referrer'; i.src = text; })) return text;
+  }
+  return '';
+}
+
 // Procurar capa: mostra as capas encontradas; a escolhida fica (a pesquisa automática não a troca)
 function coverSheet(b, after) {
   const q = `${b.title} ${(b.authors || [])[0] || ''} livro capa`.trim();
-  const pick = async (url, msg = 'Capa guardada') => { await saveBook({ ...getBook(b.id), cover: url, coverPhoto: true, coverTriedAt: Date.now() }); toast(msg); after(); };
+  const pick = async (url, msg = 'Capa guardada') => { await saveBook({ ...getBook(b.id), cover: url, coverPhoto: true, coverOptions: null, coverTriedAt: Date.now() }); toast(msg); after(); };
+  const canPaste = !!navigator.clipboard?.read;
   sheet(`<h2 class="title-l">Procurar capa</h2>
     <p class="hint">Toca na capa certa.</p>
     <div class="cover-grid" data-grid><p class="small muted">A procurar capas…</p></div>
     <a class="btn light" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}">${icon('search', 18)} Procurar no Google Imagens</a>
-    <p class="xs muted" style="margin-top:-6px">No Google, carrega na capa, guarda a imagem no telemóvel e depois escolhe-a aqui em baixo.</p>
+    <p class="xs muted" style="margin-top:-6px">${canPaste ? 'No Google, fica com o dedo em cima da capa, escolhe «Copiar», volta aqui e toca em «Colar a capa».' : 'No Google, carrega na capa, guarda a imagem no telemóvel e depois escolhe-a aqui em baixo.'}</p>
+    ${canPaste ? `<button class="btn" data-paste>${icon('image', 18)} Colar a capa copiada</button>` : ''}
     <label class="btn light">${icon('image', 18)} Escolher imagem do telemóvel<input type="file" accept="image/*" data-gal hidden></label>`, (el, close) => {
     el.querySelector('[data-gal]').onchange = async (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
       try { const { url } = await fileToJpegB64(f, 700); close(); pick(url); } catch { toast('Não consegui usar esta imagem'); }
     };
-    coverCandidates(b).then((list) => {
+    el.querySelector('[data-paste]')?.addEventListener('click', async () => {
+      try {
+        const url = await pastedCover();
+        if (!url) { toast('Não há nenhuma imagem copiada. No Google, fica com o dedo na capa e escolhe «Copiar».', 4000); return; }
+        close(); pick(url);
+      } catch { toast('Não consegui colar. Copia a capa outra vez e volta a tentar.', 3500); }
+    });
+    coverCandidates(b).then((found) => {
+      // As opções já encontradas para este livro vêm primeiro
+      const mine = (b.coverOptions || []).map((url) => ({ url, from: 'sugestão' }));
+      const list = [...mine, ...found.filter((c) => !mine.some((m) => m.url === c.url))];
       const grid = el.querySelector('[data-grid]');
       if (!grid?.isConnected) return;
-      const none = '<p class="small muted">Não encontrei capas. Experimenta o Google Imagens.</p>';
+      const none = '<p class="small muted" style="grid-column:1/-1">Não encontrei capas. Experimenta o Google Imagens.</p>';
       if (!list.length) { grid.innerHTML = none; return; }
       grid.innerHTML = list.map((c, i) => `<button class="cover-opt ${c.url === b.cover ? 'on' : ''}" data-c="${i}" aria-label="Capa ${i + 1} (${esc(c.from)})"><img src="${esc(c.url)}" alt="" referrerpolicy="no-referrer"></button>`).join('');
       grid.querySelectorAll('img').forEach((img) => {
