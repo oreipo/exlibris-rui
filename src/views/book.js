@@ -29,7 +29,7 @@ export function renderBook(el, id) {
       <div class="on-ledge">${cover({ ...b, cover: (b.cover || '').replace('zoom=1', 'zoom=2') }, 178, 266)}</div>
       ${ledge}
     </div>
-    ${b.cover ? '' : coverTools()}
+    ${coverTools()}
     <div class="book-head">
       ${b.wish ? '<p class="eyebrow">Lista de desejos</p>' : ''}
       <h1 style="${b.title.length > 48 ? 'font-size:27px' : ''}">${esc(b.title)}</h1>
@@ -122,7 +122,6 @@ export function renderBook(el, id) {
       <textarea id="notes" class="grow" rows="8" placeholder="O que achou, de quem foi oferta, onde o comprou, uma ideia que ficou…">${esc(b.notes || '')}</textarea>
     </div>
 
-    ${b.cover ? coverTools() : ''}
     <button class="btn light block" data-more>${icon('dots', 20)} Mais opções</button>
     ${b.isbn ? `<p class="xs muted" style="text-align:center">ISBN ${esc(b.isbn)} · adicionado a ${fmtDate(b.addedAt)}</p>` : ''}
   `;
