@@ -2,7 +2,7 @@ import './style.css';
 import { loadAll, loadMeta, onChange, getSettings, getHouse } from './db.js';
 import { icon } from './ui.js';
 import { renderLibrary, renderBookList, renderSearch } from './views/library.js';
-import { renderBook } from './views/book.js';
+import { renderBook, coverTrip, resumeCoverTrip } from './views/book.js';
 import { renderShelves, renderShelf } from './views/shelves.js';
 import { renderAdd, renderReview, leaveAdd } from './views/add.js';
 import { renderDiscover } from './views/discover.js';
@@ -147,7 +147,12 @@ async function start() {
     location.replace('#/biblioteca');
   }
   // Ao abrir: mostrar sempre a abertura com a dedicatória e uma foto nova
-  if (!location.hash.startsWith('#/ligar') && !location.hash.includes('abertura')) {
+  // (exceto se o telemóvel fechou a app enquanto se foi ao Google buscar uma capa: volta-se logo ao livro)
+  const trip = coverTrip();
+  if (trip) {
+    location.replace(`#/livro/${trip}`);
+    setTimeout(resumeCoverTrip, 400);
+  } else if (!location.hash.startsWith('#/ligar') && !location.hash.includes('abertura')) {
     // Depois da abertura vai sempre para a Biblioteca (pedido do Vasco)
     const resume = '#/biblioteca';
     try { sessionStorage.setItem('exl-resume', resume); } catch { /* */ }

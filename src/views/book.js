@@ -464,25 +464,46 @@ async function coverFromText(html, text) {
 }
 async function pastedCover() {
   let html = '', text = '';
+  const get = async (item, t) => { try { return await item.getType(t); } catch { return null; } };
   for (const item of await navigator.clipboard.read()) {
-    const type = item.types.find((t) => t.startsWith('image/'));
-    if (type) return (await fileToJpegB64(await item.getType(type), 700)).url;
-    if (item.types.includes('text/html')) html += await (await item.getType('text/html')).text();
-    if (item.types.includes('text/plain')) text += ` ${await (await item.getType('text/plain')).text()}`;
+    for (const t of item.types.filter((x) => x.startsWith('image/'))) {
+      const blob = await get(item, t);
+      if (blob?.size) try { return (await fileToJpegB64(blob, 700)).url; } catch { /* formato que não se abre: tentar o endereço */ }
+    }
+    // O Safari (iPhone) dá muitas vezes o endereço em text/uri-list
+    for (const t of ['text/html', 'text/uri-list', 'text/plain']) {
+      if (!item.types.includes(t)) continue;
+      const s = await (await get(item, t))?.text() || '';
+      if (t === 'text/html') html += s; else text += ` ${s}`;
+    }
   }
   return coverFromText(html, text);
+}
+
+// Foi ao Google buscar a capa: se o iPhone fechar a app entretanto, ao abrir volta-se a este livro
+const COVER_TRIP = 'exl-cover-trip';
+export function coverTrip() {
+  try {
+    const t = JSON.parse(localStorage.getItem(COVER_TRIP) || 'null');
+    return t && Date.now() - t.at < 15 * 60 * 1000 && getBook(t.id) ? t.id : null;
+  } catch { return null; }
+}
+export function resumeCoverTrip() {
+  const id = coverTrip();
+  localStorage.removeItem(COVER_TRIP);
+  if (id) coverSheet(getBook(id), () => window.dispatchEvent(new Event('exl-redraw')));
 }
 
 // Procurar capa: mostra as capas encontradas; a escolhida fica (a pesquisa automática não a troca)
 function coverSheet(b, after) {
   const q = `${b.title} ${(b.authors || [])[0] || ''} livro capa`.trim();
-  const pick = async (url, msg = 'Capa guardada') => { await saveBook({ ...getBook(b.id), cover: url, coverPhoto: true, coverOptions: null, coverTriedAt: Date.now() }); toast(msg); after(); };
+  const pick = async (url, msg = 'Capa guardada') => { localStorage.removeItem(COVER_TRIP); await saveBook({ ...getBook(b.id), cover: url, coverPhoto: true, coverOptions: null, coverTriedAt: Date.now() }); toast(msg); after(); };
   const canPaste = !!navigator.clipboard?.read;
   sheet(`<h2 class="title-l">Procurar capa</h2>
     <p class="hint">Toca na capa certa.</p>
     <div class="cover-grid" data-grid><p class="small muted">A procurar capas…</p></div>
-    <a class="btn light" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}">${icon('search', 18)} Procurar no Google Imagens</a>
-    <p class="xs muted" style="margin-top:-6px">${canPaste ? 'No Google, fica com o dedo em cima da capa, escolhe «Copiar imagem» (ou «Copiar»), volta aqui e toca em «Colar a capa copiada».' : 'No Google, carrega na capa, guarda a imagem no telemóvel e depois escolhe-a aqui em baixo.'}</p>
+    <a class="btn light" data-google target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}">${icon('search', 18)} Procurar no Google Imagens</a>
+    <p class="xs muted" style="margin-top:-6px">${canPaste ? 'No Google, fica com o dedo em cima da capa, escolhe «Copiar imagem» (ou «Copiar»), volta aqui e toca em «Colar a capa copiada». Se aparecer a palavra «Colar», toca nela também.' : 'No Google, carrega na capa, guarda a imagem no telemóvel e depois escolhe-a aqui em baixo.'}</p>
     ${canPaste ? `<button class="btn" data-paste>${icon('image', 18)} Colar a capa copiada</button>` : ''}
     <div data-pastebox ${canPaste ? 'hidden' : ''}><p class="small" style="margin-bottom:6px">Fica com o dedo dentro desta caixa e escolhe «Colar»:</p>
       <div contenteditable="true" inputmode="none" role="textbox" aria-label="Colar a capa aqui" style="min-height:52px;border:2px dashed #C98A1B;border-radius:12px;padding:12px;background:#fff;-webkit-user-select:text;user-select:text"></div></div>
@@ -492,6 +513,7 @@ function coverSheet(b, after) {
       if (!f) return;
       try { const { url } = await fileToJpegB64(f, 700); close(); pick(url); } catch { toast('Não consegui usar esta imagem'); }
     };
+    el.querySelector('[data-google]').addEventListener('click', () => localStorage.setItem(COVER_TRIP, JSON.stringify({ id: b.id, at: Date.now() })));
     const nothing = () => toast('O que está copiado não é uma imagem. Abre a capa no Google, fica com o dedo em cima dela e escolhe «Copiar imagem».', 5000);
     // Plano B: um campo onde se cola com o dedo, para telemóveis que não deixam a app ler o que está copiado
     const byHand = () => { const box = el.querySelector('[data-pastebox]'); box.hidden = false; box.querySelector('[contenteditable]').focus(); };
@@ -501,16 +523,19 @@ function coverSheet(b, after) {
       if (url) { close(); pick(url); } else { nothing(); byHand(); }
     });
     const field = el.querySelector('[data-pastebox] [contenteditable]');
-    field.addEventListener('paste', async (e) => {
-      e.preventDefault();
+    const use = async (get) => { try { const url = await get(); if (url) { close(); pick(url); } else nothing(); } catch { nothing(); } };
+    field.addEventListener('paste', (e) => {
       const d = e.clipboardData, f = [...(d?.files || [])].find((x) => x.type.startsWith('image/'));
-      const html = d?.getData('text/html'), text = d?.getData('text/plain');
-      try {
-        const url = f ? (await fileToJpegB64(f, 700)).url : await coverFromText(html, text);
-        if (url) { close(); pick(url); } else nothing();
-      } catch { nothing(); }
+      const html = d?.getData('text/html') || '', text = `${d?.getData('text/uri-list') || ''} ${d?.getData('text/plain') || ''}`;
+      if (!f && !html && !text.trim()) return; // o Safari às vezes não diz o que é: deixa colar e apanha-se a imagem em baixo
+      e.preventDefault();
+      use(async () => (f ? (await fileToJpegB64(f, 700)).url : coverFromText(html, text)));
     });
-    field.addEventListener('input', () => { field.textContent = ''; });
+    field.addEventListener('input', () => {
+      const src = field.querySelector('img')?.src;
+      field.textContent = '';
+      if (src) use(async () => (/^(blob|data):/.test(src) ? (await fileToJpegB64(await (await fetch(src)).blob(), 700)).url : coverFromText('', src)));
+    });
     coverCandidates(b).then((found) => {
       // As opções já encontradas para este livro vêm primeiro
       const mine = (b.coverOptions || []).map((url) => ({ url, from: 'sugestão' }));
