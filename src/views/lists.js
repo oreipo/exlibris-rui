@@ -124,7 +124,7 @@ function renderSettingsInner(el) {
       <div class="field"><span class="lbl">Fotografias da abertura</span>
         <div class="ph-grid" id="ph-grid"></div>
         <label class="btn light block" style="cursor:pointer">${icon('photos', 18)} Escolher fotos do iPhone<input type="file" accept="image/*" multiple hidden id="ph-add"></label>
-        <p class="xs muted">Aparecem emolduradas na capa «Mariscadores», a passar devagar, com o nome do fotógrafo (${esc(DEFAULT_CREDIT)}). Ficam guardadas só neste aparelho.</p></div>
+        <p class="xs muted">Aparecem emolduradas na abertura «Mariscadores» e trocam de sítio de cada vez, com o nome do fotógrafo (${esc(DEFAULT_CREDIT)}). Ficam guardadas só neste aparelho.</p></div>
       <div class="row"><a class="btn light" href="#/abertura">Ver abertura</a><button class="btn" data-savep>Guardar</button></div>
     </div>
     ${hasDemo() ? `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:21px">Dados de exemplo</h2><button class="btn danger block" data-demo-clear>${icon('trash', 18)} Apagar dados de exemplo</button></div>` : ''}

@@ -113,52 +113,54 @@ function moderno(s) {
   </div>`;
 }
 
+// Molduras da parede, em % de um quadro de 350 × 418: uma ao alto e quatro ao baixo
+const FRAMES = [
+  { tall: true, x: 0, y: 0, w: 150, h: 214 },
+  { x: 162, y: 0, w: 188, h: 130 },
+  { x: 162, y: 142, w: 188, h: 132 },
+  { x: 162, y: 286, w: 188, h: 132 },
+  { x: 0, y: 226, w: 150, h: 106 },
+];
+
 function foto(s) {
-  // A fotografia numa moldura branca, pousada numa prateleira de carvalho; por baixo, a dedicatória
+  // As fotografias todas, emolduradas numa parede por cima da prateleira de carvalho; por baixo, a dedicatória
+  const pct = (n, of) => `${((n / of) * 100).toFixed(2)}%`;
   return `<div class="sp sp-foto">
-    <h1>Ex libris ${esc(s.name)}</h1>
     <div class="ph-wall">
-      <div class="ph-stage" aria-hidden="true"></div>
-      <div class="ledge" aria-hidden="true"></div>
-      <p class="ph-credit"></p>
+      ${FRAMES.map((f) => `<div class="ph-frame" data-frame="${f.tall ? 'tall' : 'wide'}" style="left:${pct(f.x, 350)};top:${pct(f.y, 418)};width:${pct(f.w, 350)};height:${pct(f.h, 418)}"></div>`).join('')}
+      <div class="ph-name"><p>Ex libris</p><h1>${esc(s.name)}</h1></div>
     </div>
+    <div class="ledge" aria-hidden="true"></div>
+    <p class="ph-credit"></p>
     <div class="ph-text rise">
       <p class="ded">${esc(s.dedication)}</p>
       <p class="from">Bom Natal! ${esc(s.from)}</p>
-      <button class="btn block" data-enter>Entrar na biblioteca</button>
     </div>
+    <button class="btn block" data-enter>Entrar na biblioteca</button>
   </div>`;
 }
 
+const isTall = (p) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalHeight > i.naturalWidth); i.onerror = () => ok(null); i.src = p.src; });
+
 async function startPhotos(el) {
-  const stage = el.querySelector('.ph-stage');
-  const credit = el.querySelector('.ph-credit');
   const photos = await allPhotos();
-  if (!stage?.isConnected) return;
-  if (!photos.length) {
-    credit.innerHTML = 'Ainda sem fotografias. Escolhe-as em <a href="#/definicoes">Definições › Abertura</a>.';
-    return;
-  }
-  // Cada vez que se abre a app começa na fotografia seguinte
-  let i = 0;
-  try { i = (+localStorage.getItem('exl-photo-i') || 0) % photos.length; localStorage.setItem('exl-photo-i', String(i + 1)); } catch { /* */ }
-  const show = () => {
-    const p = photos[i % photos.length];
-    const layer = document.createElement('div');
-    layer.className = 'ph';
-    layer.innerHTML = `<img src="${esc(p.src)}" alt="">`;
-    stage.appendChild(layer);
-    requestAnimationFrame(() => layer.classList.add('on'));
-    const old = [...stage.children].slice(0, -1);
-    old.forEach((o) => o.classList.add('off'));
-    setTimeout(() => old.forEach((o) => o.remove()), 1600);
-    credit.textContent = p.credit ? `${p.caption ? `${p.caption}, fotografia` : 'Fotografia'} de ${p.credit}` : '';
-    i += 1;
-  };
-  show();
-  if (photos.length > 1) {
-    const t = setInterval(() => { if (!stage.isConnected) return clearInterval(t); show(); }, 7000);
-  }
+  const tall = await Promise.all(photos.map(isTall));
+  if (!el.isConnected || !el.querySelector('.ph-wall')) return;
+  // Cada vez que se abre a app, as fotografias trocam de moldura (e, se houver mais de cinco, aparecem outras)
+  let turn = 0;
+  try { turn = +localStorage.getItem('exl-photo-i') || 0; localStorage.setItem('exl-photo-i', String((turn + 1) % 5040)); } catch { /* */ }
+  const pools = { tall: photos.filter((_, i) => tall[i] === true), wide: photos.filter((_, i) => tall[i] === false) };
+  const used = { tall: 0, wide: 0 };
+  const shown = [];
+  el.querySelectorAll('.ph-frame').forEach((f) => {
+    const pool = pools[f.dataset.frame].length ? pools[f.dataset.frame] : pools.tall.length ? pools.tall : pools.wide;
+    if (!pool.length) { f.remove(); return; }
+    const p = pool[(turn + used[f.dataset.frame]++) % pool.length];
+    f.innerHTML = `<img src="${esc(p.src)}" alt="">`;
+    shown.push(p);
+  });
+  const names = [...new Set(shown.map((p) => p.credit).filter(Boolean))];
+  el.querySelector('.ph-credit').textContent = names.length ? `Mariscadores, fotografias de ${names.join(' e ')}` : '';
 }
 
 const RENDER = { tinta, exlibris, estante, livro, moderno, foto };
