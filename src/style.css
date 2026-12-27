@@ -487,3 +487,6 @@ p { margin: 0; }
 textarea.grow { min-height: 190px; resize: none; overflow: hidden; font-size: 16px; line-height: 1.55; }
 .nb-fill { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .nb-fill .btn { padding-left: 8px; padding-right: 8px; font-size: 15px; }
+
+[data-refresh] .screen, [data-refresh].screen, [data-refresh] { animation: none !important; }
+.hero .big-cover.has-img .bt, .hero .big-cover.has-img .ba { display: none; }
