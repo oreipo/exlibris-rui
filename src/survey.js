@@ -11,7 +11,7 @@ import { queueEnrich } from './enrich.js';
 export const SURVEY_PLACES = [
   { id: 'forum', name: 'Fórum', cases: [['forum-escritorio', 'Estante escritório RM'], ['forum-entrada', 'Estante entrada escritório RM']] },
   { id: 'casa', name: 'Casa', cases: [['casa-escritorio', 'Estante do escritório', { shelves: 6, cols: 5, note: '', missing: ['4.1', '4.2', '5.1', '5.2', '6.1', '6.2'] }], ['casa-corredor', 'Estante do corredor', { shelves: 7, cols: 3, note: '', modules: [{ s: 7 }, { s: 4, d: 6 }, { s: 7 }] }]] },
-  { id: 'carapinha', name: 'Carapinha', cases: [['carapinha-entrada', 'Estante da entrada'], ['carapinha-corredor', 'Estante do corredor'], ['carapinha-quarto', 'Estante do quarto'], ['carapinha-cave', 'Estante da cave']] },
+  { id: 'carapinha', name: 'Carapinha', cases: [['carapinha-entrada', 'Estante da entrada', { shelves: 2, cols: 2, note: '', modules: [{ s: 2 }, { s: 2 }] }], ['carapinha-corredor', 'Estante do corredor'], ['carapinha-quarto', 'Estante do quarto'], ['carapinha-cave', 'Estante da cave']] },
 ];
 
 export async function ensurePlaces() {
@@ -148,7 +148,8 @@ export async function importSurvey(data) {
   for (const raw of data.books) {
     const b = { ...raw, authors: raw.authors || (raw.author ? [raw.author] : []) };
     delete b.author;
-    const same = allBooks().find((x) => x.id === b.id || (!x.demo && x.loc?.room === b.loc?.room && (!b.loc?.case || !x.loc?.case || x.loc.case === b.loc.case) && sameBook(x, b)));
+    // Outro exemplar do mesmo livro (copy: 2, 3…) só é repetido se for esse mesmo registo
+    const same = allBooks().find((x) => x.id === b.id) || allBooks().find((x) => !b.copy && !x.copy && (!x.demo && x.loc?.room === b.loc?.room && (!b.loc?.case || !x.loc?.case || x.loc.case === b.loc.case) && sameBook(x, b)));
     if (same) {
       repeated += 1;
       // Já cá estava sem cubo/prateleira: fica com o sítio que o levantamento traz
@@ -204,7 +205,7 @@ const nk = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u03
 export async function mergeDuplicates() {
   const groups = new Map();
   for (const b of allBooks()) {
-    if (b.wish || b.demo || b.quotesOnly) continue;
+    if (b.wish || b.demo || b.quotesOnly || b.copy > 1) continue; // copy: segundo exemplar a sério
     const key = `${nk(b.title)}|${nk((b.authors || [])[0])}`;
     if (!nk(b.title)) continue;
     if (!groups.has(key)) groups.set(key, []);

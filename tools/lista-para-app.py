@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Converte uma lista de livros (CSV com ; ) num ficheiro de levantamento para a app.
 
-Colunas: local;estante;titulo;autor;duvida
+Colunas: local;estante;titulo;autor;duvida (e, se se souber, coluna;prateleira;ordem;exemplar)
   local   Fórum | Casa | Carapinha
   estante nome da estante (pode ficar vazio se a foto só diz o local)
   duvida  "sim" se a lombada não se leu bem (fica na lista «A confirmar»)
+  coluna      módulo ou cubo, a contar da esquerda
+  prateleira  prateleira ou fila, a contar de cima
+  ordem       posição do livro, a contar da esquerda
+  exemplar    2, 3… quando há mais do que um exemplar do mesmo livro na mesma estante
 
 Uso: python3 lista-para-app.py livros.csv levantamento.json
 Na app: Listas › Levantamento dos livros › Juntar levantamento recebido.
@@ -44,12 +48,18 @@ def main(src, dst):
             if not title:
                 continue
             key = (room, case, norm(title), norm(author))
+            copy = int(row.get('exemplar') or 1)
+            if copy > 1:
+                key += (copy,)
             if key in seen:
                 continue
             seen.add(key)
             bid = 'lev-' + hashlib.sha1('|'.join(str(k) for k in key).encode()).hexdigest()[:12]
             loc = {'room': room, **({'case': case} if case else {})}
-            books.append({'id': bid, 'title': title, 'authors': [author] if author else [], 'loc': loc,
+            for col, field in (('prateleira', 'shelf'), ('coluna', 'col'), ('ordem', 'pos')):
+                if (row.get(col) or '').strip():
+                    loc[field] = int(row[col])
+            books.append({'id': bid, **({'copy': copy} if copy > 1 else {}), 'title': title, 'authors': [author] if author else [], 'loc': loc,
                           'check': norm(row.get('duvida')) in ('sim', 's', 'x', '1'),
                           'read': {'title': title, 'author': author}})
     house = {'rooms': [{'id': r, 'name': n, 'cases': [{'id': c, 'name': cn, 'note': '', 'shelves': 5, 'cols': 1} for c, cn in cs.items()]}
