@@ -18,7 +18,7 @@ export function allThemes() {
 }
 
 export function needsEnrich(b) {
-  if (b.wish || b.demo) return false;
+  if (b.wish || b.demo || b.unknown) return false; // unknown: título por escrever
   if (b.summarySource === 'rui') return false; // escrito à mão: não mexer
   if (!b.summary) return true;
   if (b.summarySource !== 'ia' && !isPortuguese(b.summary)) return true;
@@ -30,7 +30,7 @@ export function queueEnrich(ids, { force = false } = {}) {
   for (const id of ids) {
     const b = getBook(id);
     if (!b) continue;
-    if (!force && !needsEnrich(b)) continue;
+    if (b.unknown || (!force && !needsEnrich(b))) continue;
     if (!queue.includes(id)) queue.push(id);
   }
   run();

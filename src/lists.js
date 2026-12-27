@@ -5,6 +5,8 @@ import { getSettings, saveSettings, getBook, deleteBook } from './db.js';
 import { importSurvey } from './survey.js';
 import { toast } from './ui.js';
 
+// Mudar este sufixo faz com que as listas já lidas sejam lidas outra vez (n2: notas do que há a confirmar)
+const READ = '#n2';
 let busy = false;
 export async function syncLists() {
   if (busy || !navigator.onLine) return;
@@ -17,14 +19,14 @@ export async function syncLists() {
     const seen = { ...(getSettings().lists || {}) };
     let added = 0;
     for (const item of index.lists || []) {
-      if (seen[item.file] === item.version) continue;
+      if (seen[item.file] === item.version + READ) continue;
       const r = await fetch(`${base}${item.file}?v=${encodeURIComponent(item.version)}`, { cache: 'no-store' });
       if (!r.ok) continue;
       const data = await r.json();
       if (data.kind !== 'levantamento') continue;
       const out = await importSurvey(data);
       added += out.added;
-      seen[item.file] = item.version;
+      seen[item.file] = item.version + READ;
       await saveSettings({ lists: seen });
     }
     // Listas retiradas (ex.: a de teste, trocada pelo levantamento verdadeiro): tirar esses livros,

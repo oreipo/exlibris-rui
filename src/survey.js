@@ -152,8 +152,16 @@ export async function importSurvey(data) {
     const same = allBooks().find((x) => x.id === b.id) || allBooks().find((x) => !b.copy && !x.copy && (!x.demo && x.loc?.room === b.loc?.room && (!b.loc?.case || !x.loc?.case || x.loc.case === b.loc.case) && sameBook(x, b)));
     if (same) {
       repeated += 1;
+      const next = { ...same };
       // Já cá estava sem cubo/prateleira: fica com o sítio que o levantamento traz
-      if (b.loc?.shelf && !same.loc?.shelf && same.loc?.room === b.loc.room) await saveBook({ ...same, loc: { ...same.loc, ...b.loc } });
+      if (b.loc?.shelf && !same.loc?.shelf && same.loc?.room === b.loc.room) next.loc = { ...same.loc, ...b.loc };
+      // Ainda por confirmar: recebe a nota nova. O que o Rui já confirmou ou corrigiu fica como está.
+      if (same.id === b.id && same.check && !same.edited) {
+        next.check = !!b.check;
+        next.checkNote = b.checkNote || '';
+        if (b.unknown && !same.unknown) Object.assign(next, { unknown: true, ...noDetails(same) });
+      }
+      if (['check', 'checkNote', 'unknown'].some((k) => (next[k] || '') !== (same[k] || '')) || next.loc !== same.loc) await saveBook(next);
       continue;
     }
     const saved = await saveBook({ status: 'porler', color: spineColor(b.title), survey: true, addedVia: 'levantamento', ...b });
@@ -163,12 +171,23 @@ export async function importSurvey(data) {
   return { added: added.length, repeated };
 }
 
+// Dados tirados da internet ou da IA para um título errado: limpar (o que foi escrito à mão fica)
+export function noDetails(b) {
+  return {
+    description: '', subjects: [], isbn: '', lang: '', keywords: [], genre: '', coverTriedAt: 0,
+    ...(b.coverPhoto ? {} : { cover: '' }),
+    ...(b.themesManual ? {} : { themes: [] }),
+    ...(b.summarySource === 'rui' ? {} : { summary: '', summarySource: null }),
+    ...(b.quote?.source === 'rui' ? {} : { quote: undefined }),
+  };
+}
+
 // Capa, ISBN, ano e editora a partir do Google Books, em segundo plano; depois resumo e temas
 const n = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').trim();
 export async function fillDetails(ids) {
   for (const id of ids) {
     const b = allBooks().find((x) => x.id === id);
-    if (!b) continue;
+    if (!b || b.unknown) continue; // sem título ainda não há nada para procurar
     if (!b.cover || !b.isbn) {
       await saveBook({ ...b, coverTriedAt: Date.now() });
       try {
@@ -195,7 +214,7 @@ function olCover(isbn) {
 
 // Livros sem capa: volta a tentar ao abrir a app (o Google Books às vezes recusa por excesso de pedidos)
 export function retryCovers() {
-  const due = allBooks().filter((b) => !b.demo && !b.cover && Date.now() - (b.coverTriedAt || 0) > 3 * 3600 * 1000).slice(0, 80);
+  const due = allBooks().filter((b) => !b.demo && !b.unknown && !b.cover && Date.now() - (b.coverTriedAt || 0) > 3 * 3600 * 1000).slice(0, 80);
   if (due.length) fillDetails(due.map((b) => b.id));
 }
 
