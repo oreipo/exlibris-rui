@@ -175,7 +175,7 @@ export async function importSurvey(data) {
 export function noDetails(b) {
   return {
     description: '', subjects: [], isbn: '', lang: '', keywords: [], genre: '', coverTriedAt: 0,
-    ...(b.coverPhoto ? {} : { cover: '' }),
+    ...(b.coverPhoto ? {} : { cover: '', coverOptions: null, coverNone: false }),
     ...(b.themesManual ? {} : { themes: [] }),
     ...(b.summarySource === 'rui' ? {} : { summary: '', summarySource: null }),
     ...(b.quote?.source === 'rui' ? {} : { quote: undefined }),
@@ -194,9 +194,9 @@ export async function fillDetails(ids) {
         const m = (await byTitleAuthor(b.title, (b.authors || [])[0] || '')).find((r) => n(r.title).includes(n(b.title)) || n(b.title).includes(n(r.title)));
         if (m) {
           const cur = allBooks().find((x) => x.id === id);
-          for (const k of ['cover', 'isbn', 'year', 'publisher', 'pages', 'description', 'subjects', 'lang']) if (!cur[k] && m[k]) cur[k] = m[k];
+          for (const k of [...(cur.coverNone ? [] : ['cover']), 'isbn', 'year', 'publisher', 'pages', 'description', 'subjects', 'lang']) if (!cur[k] && m[k]) cur[k] = m[k];
           if (!cur.authors?.length && m.authors?.length) cur.authors = m.authors;
-          if (!cur.cover && cur.isbn) cur.cover = await olCover(cur.isbn);
+          if (!cur.cover && !cur.coverNone && cur.isbn) cur.cover = await olCover(cur.isbn);
           await saveBook(cur);
         }
       } catch { /* sem rede: fica para depois */ }
@@ -214,7 +214,7 @@ function olCover(isbn) {
 
 // Livros sem capa: volta a tentar ao abrir a app (o Google Books às vezes recusa por excesso de pedidos)
 export function retryCovers() {
-  const due = allBooks().filter((b) => !b.demo && !b.unknown && !b.cover && Date.now() - (b.coverTriedAt || 0) > 3 * 3600 * 1000).slice(0, 80);
+  const due = allBooks().filter((b) => !b.demo && !b.unknown && !b.cover && !b.coverOptions?.length && !b.coverNone && Date.now() - (b.coverTriedAt || 0) > 3 * 3600 * 1000).slice(0, 80);
   if (due.length) fillDetails(due.map((b) => b.id));
 }
 

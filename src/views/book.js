@@ -338,6 +338,7 @@ export function editSheet(b, after) {
         authors: v('#e-a').split(',').map((s) => s.trim()).filter(Boolean),
         year: v('#e-y'), pages: +v('#e-p') || null, publisher: v('#e-e'), cover: v('#e-c'),
         ...(still ? {} : { check: false, checkNote: '', unknown: false, edited: true, authorFound: false }),
+        ...(v('#e-c') && v('#e-c') !== was.cover ? { coverPhoto: true } : {}), // capa posta à mão: nada a troca
       });
       // Resumo escrito ou corrigido à mão: a IA e as pesquisas já não lhe mexem
       const sum = v('#e-s');
