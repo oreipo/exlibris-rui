@@ -4,6 +4,7 @@
 import { library } from '../db.js';
 import { esc, icon, norm, byPt } from '../ui.js';
 import { bookPeople } from '../authors.js';
+import { langGroups } from '../booklang.js';
 
 export const themeKey = (t) => norm(t).replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().replace(/s$/, '');
 export const authorKey = (a) => norm(a).replace(/\((coord|org|dir|ed|trad)[^)]*\)/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -31,6 +32,25 @@ export const noAuthor = () => library().filter((b) => !bookPeople(b).some((a) =>
 
 let sortBy = 'az';
 
+const seg = (on) => `<div class="seg" role="tablist">
+      ${[['temas', 'Temas'], ['autores', 'Autores'], ['linguas', 'Línguas']].map(([id, l]) => `<a href="#/explorar/${id}" class="${on === id ? 'on' : ''}" role="tab" aria-selected="${on === id}">${l}</a>`).join('')}
+    </div>`;
+
+/** Livros que não estão em português, por língua. */
+export function renderLangs(el) {
+  const rows = langGroups();
+  el.className = 'screen';
+  el.innerHTML = `
+    <div class="topbar" style="justify-content:flex-start">
+      <button class="icon-btn plain" aria-label="Voltar" onclick="history.back()">${icon('back')}</button>
+      <div><p class="eyebrow">Explorar</p><h1 class="title-l">Noutras línguas</h1></div>
+    </div>
+    ${seg('linguas')}
+    ${rows.length ? `<div class="card flush">${rows.map((r) => `<a class="book-row" href="#/livros/lingua/${r.id}" style="padding:13px 16px"><div class="grow"><span class="t">${esc(r.name)}</span></div><span class="num muted" style="font:400 15px var(--serif)">${r.n}</span>${icon('next', 16, 'style="color:#7C8F82"')}</a>`).join('')}</div>`
+      : '<div class="card empty"><p class="muted">Ainda não há livros noutras línguas.</p></div>'}
+    <p class="hint">Se a língua de um livro estiver errada, corrige-a no lápis da página do livro.</p>`;
+}
+
 export function renderThemes(el, kind = 'temas') {
   const isT = kind !== 'autores';
   el.className = 'screen';
@@ -41,10 +61,7 @@ export function renderThemes(el, kind = 'temas') {
       <button class="icon-btn plain" aria-label="Voltar" onclick="history.back()">${icon('back')}</button>
       <div><p class="eyebrow">Explorar</p><h1 class="title-l">${isT ? 'Por tema' : 'Por autor'}</h1></div>
     </div>
-    <div class="seg two" role="tablist">
-      <a href="#/explorar/temas" class="${isT ? 'on' : ''}" role="tab">Temas</a>
-      <a href="#/explorar/autores" class="${isT ? '' : 'on'}" role="tab">Autores</a>
-    </div>
+    ${seg(isT ? 'temas' : 'autores')}
     <label class="search">${icon('search', 20)}<input id="th-q" type="search" placeholder="${isT ? 'Procurar um tema…' : 'Procurar um autor…'}" autocomplete="off"></label>
     <div class="row" style="align-items:center;justify-content:space-between;margin:10px 2px">
       <p class="xs muted">${rows.length.toLocaleString('pt-PT')} ${isT ? 'temas' : 'autores'}</p>

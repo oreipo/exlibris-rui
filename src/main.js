@@ -18,7 +18,7 @@ import { renderNewBook, leaveNewBook } from './views/newbook.js';
 import { renderNotesImport } from './views/notesimport.js';
 import { adoptLooseQuotes } from './notesquotes.js';
 import { renderCitations } from './views/citations.js';
-import { renderThemes } from './views/themes.js';
+import { renderThemes, renderLangs } from './views/themes.js';
 import { renderIdeas } from './views/ideas.js';
 import { renderSurvey } from './views/survey.js';
 import { renderArrange } from './views/arrange.js';
@@ -50,7 +50,7 @@ const routes = [
   [/^\/citacoes$/, renderCitations, 'citacoes'],
   [/^\/citacoes\/notas$/, renderNotesImport, 'citacoes'],
   [/^\/temas$/, (el) => renderThemes(el, 'temas'), 'biblioteca'],
-  [/^\/explorar(?:\/(temas|autores))?$/, (el, k) => renderThemes(el, k || 'temas'), 'biblioteca'],
+  [/^\/explorar(?:\/(temas|autores|linguas))?$/, (el, k) => (k === 'linguas' ? renderLangs(el) : renderThemes(el, k || 'temas')), 'biblioteca'],
   [/^\/levantamento$/, renderSurvey, null],
   [/^\/arrumar$/, renderArrange, null],
   [/^\/abertura(?:\/(\w+))?$/, renderSplash, null],

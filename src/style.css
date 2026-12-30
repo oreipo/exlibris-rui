@@ -502,8 +502,8 @@ textarea.grow { min-height: 190px; resize: none; overflow: hidden; font-size: 16
 .todo-foot .link { background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; color: var(--muted, #6B6457); text-decoration: underline; }
 .explore-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .explore-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border-radius: 10px; background: #fff; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 17px; box-shadow: 0 1px 2px rgba(30,50,41,.06); }
+.explore-btn.wide { grid-column: 1 / -1; }
 .explore-btn svg { color: var(--gold-text); }
-.seg.two { grid-template-columns: 1fr 1fr; }
 .seg a { display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 10px; background: #fff; color: var(--ink); font-weight: 600; font-size: 16px; text-decoration: none; }
 .seg a.on { background: var(--green); color: var(--on-green); font-weight: 700; }
 
