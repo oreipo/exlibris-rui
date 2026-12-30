@@ -3,6 +3,7 @@ import { esc, icon, cover, caseShort, authorLine, locText, sheet, toast, confirm
 import { caseSheet } from './shelves.js';
 import { spineColor, coverCandidates, sameBook } from '../books.js';
 import { bookPeople } from '../authors.js';
+import { bookLang, langLabel, LANGS } from '../booklang.js';
 import { byCell, casePicture, ledge } from '../look.js';
 import { queueEnrich, enrichStatus, allThemes } from '../enrich.js';
 import { fillDetails, noDetails } from '../survey.js';
@@ -17,7 +18,7 @@ export function renderBook(el, id) {
   const themeCounts = new Map(allThemes());
   const maxTheme = Math.max(1, ...[...(b.themes || [])].map((t) => themeCounts.get(t) || 1));
   const enr = enrichStatus(b.id);
-  const meta = [b.genre, b.year, b.pages && `${b.pages} páginas`, b.publisher].filter(Boolean).join(', ');
+  const meta = [b.genre, b.year, b.pages && `${b.pages} páginas`, b.publisher, langLabel(b)].filter(Boolean).join(', ');
 
   el.className = 'screen';
   el.innerHTML = `
@@ -300,6 +301,7 @@ export function editSheet(b, after) {
       <div class="field"><label for="e-p">Páginas</label><input id="e-p" inputmode="numeric" value="${esc(b.pages || '')}"></div>
     </div>
     <div class="field"><label for="e-e">Editora</label><input id="e-e" value="${esc(b.publisher || '')}"></div>
+    <div class="field"><label for="e-l">Língua</label><select id="e-l"><option value="">Não sei</option>${Object.entries(LANGS).map(([id, l]) => `<option value="${id}" ${bookLang(b) === id ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="field"><label>Temas</label>
       <div style="display:flex;gap:8px;margin-bottom:8px"><input id="e-nt" type="search" placeholder="Procurar ou escrever um tema novo…" style="flex:1" autocomplete="off"><button class="btn light" data-addth type="button">Juntar</button></div>
       <div class="theme-pick" id="e-th"></div>
@@ -337,6 +339,8 @@ export function editSheet(b, after) {
       const v = (id) => el.querySelector(id).value.trim();
       const newThemes = [...chosen];
       if (newThemes.join('|') !== (b.themes || []).join('|')) Object.assign(b, { themes: newThemes, themesManual: true });
+      const lang = v('#e-l');
+      if (lang !== bookLang(b)) b.langManual = lang;
       const typed = v('#e-t');
       const still = b.unknown && !typed; // continua sem se saber que livro é
       const retitled = b.check && !still && typed && typed !== b.title;

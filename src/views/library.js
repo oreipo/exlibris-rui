@@ -8,6 +8,7 @@ import { excerpt } from '../notesquotes.js';
 import { todoCount, openTodo, maybeOpenTodo } from '../todo.js';
 import { themeKey, authorKey, noAuthor } from './themes.js';
 import { bookPeople } from '../authors.js';
+import { bookLang, langLabel, LANGS } from '../booklang.js';
 import { FAMILIES, familyOf, hash, standRow, ledge } from '../look.js';
 
 let filter = 'todos';
@@ -21,11 +22,12 @@ const FILTERS = [
   ['lido', 'Lidos'],
   ['emprestados', 'Emprestados'],
   ['favoritos', 'Favoritos'],
+  ['ingles', 'Em inglês'],
 ];
 
 export function matches(b, q) {
   if (!q) return true;
-  const hay = norm([b.title, b.subtitle, ...(b.authors || []), ...(b.themes || []), ...(b.keywords || []), b.genre, b.isbn, locText(b.loc), b.loan?.to, b.notes].join(' '));
+  const hay = norm([b.title, b.subtitle, ...(b.authors || []), ...(b.themes || []), ...(b.keywords || []), b.genre, b.isbn, locText(b.loc), b.loan?.to, b.notes, langLabel(b)].join(' '));
   return norm(q).split(/\s+/).every((w) => hay.includes(w));
 }
 
@@ -35,6 +37,7 @@ function applyFilter(list, f) {
     case 'lido': return list.filter((b) => b.status === 'lido');
     case 'aler': return list.filter((b) => b.status === 'aler');
     case 'emprestados': return list.filter((b) => b.loan?.to);
+    case 'ingles': return list.filter((b) => bookLang(b) === 'en');
     case 'favoritos': return list.filter((b) => b.fav);
     default: return list;
   }
@@ -158,6 +161,7 @@ export function renderLibrary(el) {
     <div class="explore-row">
       <a class="explore-btn" href="#/explorar/temas">${icon('compass', 20)}<span>Por tema</span></a>
       <a class="explore-btn" href="#/explorar/autores">${icon('pen', 20)}<span>Por autor</span></a>
+      <a class="explore-btn wide" href="#/explorar/linguas">${icon('book', 20)}<span>Noutras línguas</span></a>
     </div>
     <div class="stats">
       <a class="stat" href="#/procurar"><b>${total.toLocaleString('pt-PT')}</b><span>livros</span></a>
@@ -275,6 +279,9 @@ export function renderBookList(el, kind, arg) {
   } else if (kind === 'familia') {
     list = library().filter((b) => familyOf(b) === arg);
     title = FAMILIES.find((f) => f[0] === arg)?.[1] || 'Livros';
+  } else if (kind === 'lingua') {
+    list = library().filter((b) => bookLang(b) === arg);
+    title = LANGS[arg] ? `Em ${LANGS[arg].toLowerCase()}` : 'Livros'; sub = 'Língua';
   } else if (kind === 'palavra') {
     list = library().filter((b) => (b.keywords || []).includes(arg));
     title = arg; sub = 'Palavra-chave';
